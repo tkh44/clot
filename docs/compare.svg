@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="397" viewBox="0 0 1000 397" role="img" aria-labelledby="title desc">
+<title id="title">Catalog benchmark · ESM</title><desc id="desc">Median wall time · 6 slots · Same assertions · Vitest 5.1.2 with threads</desc>
+<rect x="0" y="0" width="1000.00" height="397" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Catalog benchmark · ESM</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Median wall time · 6 slots · Same assertions · Vitest 5.1.2 with threads</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="694" y="38" width="13.00" height="13" rx="3" fill="#a6b6ff"/><text x="716" y="51" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">Vitest</text>
+<rect x="814" y="38" width="13.00" height="13" rx="3" fill="#65ddbc"/><text x="836" y="51" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">Clot shared</text>
+<text x="32" y="158" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">CLI startup + run</text>
+<text x="32" y="182" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">72 tests</text>
+<rect x="273" y="140" width="420.00" height="16" rx="3" fill="#a6b6ff"/>
+<rect x="273" y="166" width="145.44" height="16" rx="3" fill="#65ddbc"/>
+<text x="826" y="154" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">222.7 ms</text>
+<text x="826" y="181" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">77.1 ms</text>
+<text x="964" y="169" font-size="25" fill="#f2f4f8" text-anchor="end" font-weight="700">2.89×</text>
+<text x="32" y="248" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">Shared module edit</text>
+<text x="32" y="272" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">72 tests</text>
+<rect x="273" y="230" width="306.25" height="16" rx="3" fill="#a6b6ff"/>
+<rect x="273" y="256" width="34.99" height="16" rx="3" fill="#65ddbc"/>
+<text x="826" y="244" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">162.4 ms</text>
+<text x="826" y="271" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">18.6 ms</text>
+<text x="964" y="259" font-size="25" fill="#f2f4f8" text-anchor="end" font-weight="700">8.75×</text>
+<text x="32" y="338" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">Single test file edit</text>
+<text x="32" y="362" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">12 tests</text>
+<rect x="273" y="320" width="288.61" height="16" rx="3" fill="#a6b6ff"/>
+<rect x="273" y="346" width="27.16" height="16" rx="3" fill="#65ddbc"/>
+<text x="826" y="334" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">153 ms</text>
+<text x="826" y="361" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">14.4 ms</text>
+<text x="964" y="349" font-size="25" fill="#f2f4f8" text-anchor="end" font-weight="700">10.63×</text>
+</g>
+</svg>

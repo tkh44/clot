@@ -1,0 +1,460 @@
+{
+  "node": "v26.15.1",
+  "slots": 6,
+  "results": [
+    {
+      "name": "Fastify",
+      "repo": "fastify/fastify",
+      "rev": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
+      "files": 25,
+      "tests": 121,
+      "specs": [],
+      "preparationMs": 471.5,
+      "runs": [
+        {
+          "node": 496.1,
+          "clot": 212.1
+        },
+        {
+          "clot": 208.7,
+          "node": 488.1
+        },
+        {
+          "node": 495.3,
+          "clot": 212.5
+        },
+        {
+          "clot": 204.8,
+          "node": 492.3
+        },
+        {
+          "node": 485.5,
+          "clot": 215.2
+        },
+        {
+          "clot": 220.3,
+          "node": 479.1
+        }
+      ],
+      "warm": [
+        60,
+        65,
+        50,
+        49,
+        48,
+        54,
+        40,
+        37
+      ],
+      "changes": [
+        {
+          "file": "test/diagnostics-channel/404.test.js",
+          "ms": 10.7
+        },
+        {
+          "file": "test/diagnostics-channel/async-delay-request.test.js",
+          "ms": 9.9
+        },
+        {
+          "file": "test/diagnostics-channel/async-error-handler.test.js",
+          "ms": 9.1
+        },
+        {
+          "file": "test/diagnostics-channel/async-request.test.js",
+          "ms": 8.6
+        },
+        {
+          "file": "test/diagnostics-channel/error-before-handler.test.js",
+          "ms": 4.9
+        },
+        {
+          "file": "test/diagnostics-channel/error-request.test.js",
+          "ms": 7.7
+        },
+        {
+          "file": "test/diagnostics-channel/error-status.test.js",
+          "ms": 19.7
+        },
+        {
+          "file": "test/diagnostics-channel/init.test.js",
+          "ms": 11.2
+        },
+        {
+          "file": "test/diagnostics-channel/sync-delay-request.test.js",
+          "ms": 8
+        },
+        {
+          "file": "test/diagnostics-channel/sync-request-reply.test.js",
+          "ms": 7.7
+        },
+        {
+          "file": "test/diagnostics-channel/sync-request.test.js",
+          "ms": 9
+        },
+        {
+          "file": "test/http-methods/copy.test.js",
+          "ms": 8
+        },
+        {
+          "file": "test/http-methods/custom-http-methods.test.js",
+          "ms": 30.3
+        },
+        {
+          "file": "test/http-methods/get.test.js",
+          "ms": 51.8
+        },
+        {
+          "file": "test/http-methods/head.test.js",
+          "ms": 24.6
+        },
+        {
+          "file": "test/http-methods/lock.test.js",
+          "ms": 10.5
+        },
+        {
+          "file": "test/http-methods/mkcalendar.test.js",
+          "ms": 10.8
+        },
+        {
+          "file": "test/http-methods/mkcol.test.js",
+          "ms": 8
+        },
+        {
+          "file": "test/http-methods/move.test.js",
+          "ms": 8.2
+        },
+        {
+          "file": "test/http-methods/propfind.test.js",
+          "ms": 13.2
+        },
+        {
+          "file": "test/http-methods/proppatch.test.js",
+          "ms": 9.8
+        },
+        {
+          "file": "test/http-methods/report.test.js",
+          "ms": 10.9
+        },
+        {
+          "file": "test/http-methods/search.test.js",
+          "ms": 17
+        },
+        {
+          "file": "test/http-methods/trace.test.js",
+          "ms": 5.8
+        },
+        {
+          "file": "test/http-methods/unlock.test.js",
+          "ms": 9.1
+        }
+      ]
+    },
+    {
+      "name": "Marked",
+      "repo": "markedjs/marked",
+      "rev": "3ce271c1048aa788e3c7225f9e523c9932e7db89",
+      "files": 7,
+      "tests": 562,
+      "specs": [
+        "test/unit/bin.test.js=4::bin/marked"
+      ],
+      "preparationMs": 1282.1,
+      "runs": [
+        {
+          "node": 1308.7,
+          "clot": 535
+        },
+        {
+          "clot": 552.7,
+          "node": 1433.3
+        },
+        {
+          "node": 1461.4,
+          "clot": 590.1
+        },
+        {
+          "clot": 583.6,
+          "node": 1451
+        },
+        {
+          "node": 1463.6,
+          "clot": 592
+        },
+        {
+          "clot": 604.4,
+          "node": 1474.4
+        }
+      ],
+      "warm": [
+        477,
+        475,
+        517,
+        485,
+        511,
+        484,
+        495,
+        485
+      ],
+      "changes": [
+        {
+          "file": "test/unit/Hooks.test.js",
+          "ms": 35.9
+        },
+        {
+          "file": "test/unit/Lexer.test.js",
+          "ms": 371
+        },
+        {
+          "file": "test/unit/Parser.test.js",
+          "ms": 43.8
+        },
+        {
+          "file": "test/unit/bin.test.js",
+          "ms": 1412.4
+        },
+        {
+          "file": "test/unit/demo.test.js",
+          "ms": 40.6
+        },
+        {
+          "file": "test/unit/instance.test.js",
+          "ms": 25.6
+        },
+        {
+          "file": "test/unit/marked.test.js",
+          "ms": 34.2
+        }
+      ]
+    },
+    {
+      "name": "Nano ID",
+      "repo": "ai/nanoid",
+      "rev": "194748e3074ecf4252bde95afabf28141b83aade",
+      "files": 4,
+      "tests": 91,
+      "specs": [
+        "test/index.test.js=2",
+        "test/bin.test.js=2::CLI",
+        "test/non-secure.test.js=2::non secure"
+      ],
+      "preparationMs": 307.5,
+      "runs": [
+        {
+          "node": 330.9,
+          "clot": 240.9
+        },
+        {
+          "clot": 227.3,
+          "node": 314.4
+        },
+        {
+          "node": 325.3,
+          "clot": 218.4
+        },
+        {
+          "clot": 222,
+          "node": 321.7
+        },
+        {
+          "node": 315.5,
+          "clot": 226.4
+        },
+        {
+          "clot": 238.9,
+          "node": 327.3
+        }
+      ],
+      "warm": [
+        162,
+        165,
+        162,
+        168,
+        157,
+        164,
+        167,
+        160
+      ],
+      "changes": [
+        {
+          "file": "test/bin.test.js",
+          "ms": 273.5
+        },
+        {
+          "file": "test/index.test.js",
+          "ms": 242.4
+        },
+        {
+          "file": "test/non-secure.test.js",
+          "ms": 198.2
+        },
+        {
+          "file": "test/pool.test.js",
+          "ms": 5.7
+        }
+      ]
+    },
+    {
+      "name": "Pino",
+      "repo": "pinojs/pino",
+      "rev": "1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40",
+      "files": 28,
+      "tests": 477,
+      "specs": [
+        "test/basic.test.js=4",
+        "test/exit.test.js=2",
+        "test/syncfalse.test.js=2"
+      ],
+      "preparationMs": 596.5,
+      "runs": [
+        {
+          "node": 614.9,
+          "clot": 337
+        },
+        {
+          "clot": 349.2,
+          "node": 610.1
+        },
+        {
+          "node": 596.1,
+          "clot": 331
+        },
+        {
+          "clot": 350.8,
+          "node": 610.6
+        },
+        {
+          "node": 590.1,
+          "clot": 346.8
+        },
+        {
+          "clot": 354.8,
+          "node": 614.9
+        }
+      ],
+      "warm": [
+        243,
+        242,
+        233,
+        243,
+        236,
+        230,
+        231,
+        235
+      ],
+      "changes": [
+        {
+          "file": "test/basic.test.js",
+          "ms": 438.6
+        },
+        {
+          "file": "test/broken-pipe.test.js",
+          "ms": 99
+        },
+        {
+          "file": "test/browser-is-level-enabled.test.js",
+          "ms": 8.2
+        },
+        {
+          "file": "test/caller.test.js",
+          "ms": 34
+        },
+        {
+          "file": "test/complex-objects.test.js",
+          "ms": 7.6
+        },
+        {
+          "file": "test/crlf.test.js",
+          "ms": 5.9
+        },
+        {
+          "file": "test/custom-levels.test.js",
+          "ms": 7.5
+        },
+        {
+          "file": "test/diagnostics.test.js",
+          "ms": 6.2
+        },
+        {
+          "file": "test/error-key.test.js",
+          "ms": 5.7
+        },
+        {
+          "file": "test/error.test.js",
+          "ms": 9.1
+        },
+        {
+          "file": "test/escaping.test.js",
+          "ms": 8
+        },
+        {
+          "file": "test/exit.test.js",
+          "ms": 193.5
+        },
+        {
+          "file": "test/formatters.test.js",
+          "ms": 111.8
+        },
+        {
+          "file": "test/hooks.test.js",
+          "ms": 7.8
+        },
+        {
+          "file": "test/http.test.js",
+          "ms": 20.4
+        },
+        {
+          "file": "test/is-level-enabled.test.js",
+          "ms": 9.7
+        },
+        {
+          "file": "test/levels.test.js",
+          "ms": 12.1
+        },
+        {
+          "file": "test/metadata.test.js",
+          "ms": 5.8
+        },
+        {
+          "file": "test/mixin-merge-strategy.test.js",
+          "ms": 6.4
+        },
+        {
+          "file": "test/mixin.test.js",
+          "ms": 7.9
+        },
+        {
+          "file": "test/multistream.test.js",
+          "ms": 32.1
+        },
+        {
+          "file": "test/redact.test.js",
+          "ms": 32.6
+        },
+        {
+          "file": "test/serializers.test.js",
+          "ms": 7.7
+        },
+        {
+          "file": "test/stdout-protection.test.js",
+          "ms": 32.2
+        },
+        {
+          "file": "test/syncfalse.test.js",
+          "ms": 265.1
+        },
+        {
+          "file": "test/timestamp-nano.test.js",
+          "ms": 5.9
+        },
+        {
+          "file": "test/timestamp.test.js",
+          "ms": 7
+        },
+        {
+          "file": "test/transport-stream.test.js",
+          "ms": 5
+        }
+      ]
+    }
+  ]
+}

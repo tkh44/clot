@@ -5,6 +5,8 @@ priv struct Job {
     args: Vec<str>,
     priority: u64 = 0,
     fresh: bool = false,
+    tag: str = "",
+    shard: Shard = Shard {},
     pattern: str = "",
 }
 

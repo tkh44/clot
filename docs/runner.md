@@ -10,19 +10,48 @@ Each fresh job runs Node with `--test --test-isolation=none --test-reporter=tap`
 
 ## Persistent workers
 
-Blood sends each round's assignments over pipes to a Node host. The pool engine uses worker threads. The embedded addon uses the Node embedder API and gives each native thread its own Node environment, V8 isolate and libuv loop. Both use the same test bootstrap and report format.
+Blood sends each round's assignments over pipes to a Node host. The pool engine pins each resident CommonJS test file to a worker thread. The embedded addon uses the Node embedder API and gives each native thread its own Node environment, V8 isolate and libuv loop. Both use the same test bootstrap and report format.
 
-Up to 16 eligible files can stay resident when the whole parallel plan fits. For a larger or mixed plan, Clot reserves at most half the slots for persistent jobs, capped at six by default. Set `--resident N` (0–16) to change the mixed-plan cap. The remaining slots process the fresh queue. Check `persistent_jobs` in the JSON report for the actual count.
+For pool and embedded engines, up to 16 eligible files can stay resident when the whole parallel plan fits. For a larger or mixed plan, Clot reserves at most half the slots for persistent jobs, capped at six by default. Set `--resident N` (0–16) to change the mixed-plan cap. The remaining slots process the fresh queue. Check `persistent_jobs` in the JSON report for the actual count.
+
+With `--engine shared`, each available thread takes the next queued job. Up to 16 threads handle any number of files. For a mix of shared and fresh jobs, at most half the slots go to shared workers, subject to `--resident`. The scheduler uses measured job durations to prioritize expensive work on later rounds. JSON distinguishes `persistent_jobs` (assignments) from `worker_slots` (concurrent lanes). The profiler records the actual thread lane for each assignment.
+
+Shared workers clear local CommonJS cache entries, version local ESM URLs, restore global property descriptors, environment variables and arguments, and remove subscriptions made through `diagnostics_channel.subscribe`. This is partial isolation. A package may retain a reference to a project module. Mutated objects, native addons, process listeners and open handles can survive. Code that inspects `import.meta.url` may see query parameters. Use the default fresh engine or `--fresh TEXT` for sensitive files and compare results on your own project.
 
 Use `--timeout-ms N` to limit how long Clot waits for worker replies after the fresh queue completes. The default is 120000 ms. This timeout applies to the worker protocol. Fresh subprocesses have no per-test deadline.
 
 ## Watch and reruns
 
-`clot watch` polls regular JavaScript, TypeScript and JSON files in the discovery tree. Only JavaScript tests are executable. The polling interval is 300 ms for fresh runs and 75 ms for persistent workers. Restart after changing external dependencies, symlink targets, ignored directories or assets with other extensions.
+`clot watch` polls regular JavaScript, TypeScript and JSON files in the discovery tree. Only JavaScript tests are executable. Ordinary watch polls every 300 ms for fresh runs and 75 ms for persistent workers. Restart after changing external dependencies, symlink targets, ignored directories or assets with other extensions.
 
-When a standard test file changes, a persistent worker reloads its entry point. Other observed source changes replace the pool. Clot also replaces workers on reassignment, after a failed round in watch mode and every 64 rounds. Persistent runs discard results when input files change mid-run. Watch replans, while finite runs exit with code 2. Keep generated JSON output outside the watched tree.
+In ordinary watch mode, when a standard test file changes, a persistent worker reloads its entry point. Other observed source changes replace the pool. Clot also replaces workers on reassignment, after a failed round in watch mode and every 64 rounds. Persistent runs discard results when input files change mid-run. Watch replans, while finite runs exit with code 2. Keep generated JSON output outside the watched tree.
+
+### Rerun affected files
+
+```sh
+./clot watch --root ../app --engine shared --changed --json
+```
+
+Clot starts with the whole selection and records local modules loaded by each test, including transitive imports. Filesystem events wake the planner, with a one-second rescan as a fallback. Blood compares file metadata, reruns affected files and updates their dependencies. A report with `partial: true` covers only that selection, even if every file was affected.
+
+A new or deleted tracked path, a changed manifest, an unknown change or a previous failure triggers a full run. Plans with fresh or exclusive jobs also run in full. File reads outside module loading, computed dependencies and external changes may escape tracking. Use this for local feedback and run a clean full check before merging. You cannot combine `--changed` with `--related`.
 
 `--related src/parser.js` follows transitive references to the literal basename in JavaScript source. Comments and duplicate basenames can cause extra matches. Extensionless imports and computed paths can be missed. Use this shortcut for local feedback and run the full suite before merging.
+
+## Split a slow test file
+
+If one file keeps the last worker busy, verify that its groups can run independently. Create a plan from a successful, unfiltered fresh run. Use a private directory outside the project for reports and plans.
+
+```sh
+work=$(mktemp -d)
+./clot --root ../app --json > "$work/reference.json"
+node native/split.cjs ../app "$work/reference.json" 'test/codec.test.js=3::parser' > "$work/plan.json"
+./clot --root ../app --engine shared --shards "$work/plan.json" -j 6 --repeat 3
+```
+
+Each `FILE=COUNT` argument balances top-level groups across 2–32 jobs using the reference timings. Append `::SUITE` to permit splitting that suite's direct children. The example opens the `parser` suite and keeps other top-level suites intact. Repeat the suffix for more suites, spelling nested names with spaces. The reference file must contain at least that many independent groups and no skipped or pending tests.
+
+Each job loads the file again, so setup and teardown may execute multiple times. Keep groups that share files, ports or mutable state together. Clot cannot infer independence. The final group includes the remaining cases. Each job checks the full nested case names and duplicate counts against its reference. A mismatch fails the run. A changed test file falls back to whole-file execution. Regenerate the plan after changes. Plans work only with finite shared runs without `-t`. Files assigned to fresh processes always run whole.
 
 ## Profiles and reports
 

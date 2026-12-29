@@ -38,3 +38,32 @@ priv fn related(root: str, paths: Vec<str>, target: str) -> Set<str> needs { std
     }
     dependents(files, target)
 }
+
+// A missing edge, new path, removed file or manifest change invalidates the
+// graph. Let the caller restart and run the entire selected scope instead.
+priv fn focus_changed(mut jobs: Vec<Job>, graph: Map<str, Vec<str>>, prior: Vec<str>,
+    stamps: Vec<str>, current: Snapshot) -> bool {
+    if prior != current.files { return false }
+    let affected: Set<str> = Set.new()
+    for i in 0..prior.len() {
+        if stamps[i] == current.stamps[i] { continue }
+        let path = prior[i]
+        if !javascript(path) { return false }
+        let found = false
+        for job in jobs {
+            let inputs = graph.get(job.label) ?? return false
+            if job.label == path || inputs.contains(path) {
+                let _ = affected.insert(job.label.clone())
+                found = true
+            }
+        }
+        if !found { return false }
+    }
+    if affected.len() == 0 { return false }
+    let selected: Vec<Job> = []
+    for job in jobs {
+        if affected.contains(job.label) { selected.push(job.clone()) }
+    }
+    jobs = move selected
+    true
+}

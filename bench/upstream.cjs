@@ -62,7 +62,7 @@ function signature(tap) {
   return { totals, names: names.sort() };
 }
 
-function measure(project, base) {
+function prepare(project, base, concurrency = slots) {
   const { name, repo, rev, patterns, nodeImportsOnly } = project;
   const cwd = join(base, repo.split('/')[1]);
   const options = { ...limit, cwd };
@@ -80,10 +80,16 @@ function measure(project, base) {
   const commands = {
     node: [
       process.execPath,
-      ['--test', '--test-reporter=tap', '--test-concurrency=' + slots, ...files],
+      ['--test', '--test-reporter=tap', '--test-concurrency=' + concurrency, ...files],
     ],
-    clot: [bin, ['--json', '-j', String(slots), ...includes]],
+    clot: [bin, ['--json', '-j', String(concurrency), ...includes]],
   };
+  return { cwd, files, options, commands, includes };
+}
+
+function measure(project, base) {
+  const { name, repo, rev } = project;
+  const { files, options, commands } = prepare(project, base);
   const runs = [];
   let reference;
   for (let i = -1; i < pairs; i++) {
@@ -110,6 +116,9 @@ function measure(project, base) {
   return { name, repo, rev, files: files.length, tests: reference.totals.tests, runs };
 }
 
-if (process.argv.length !== 3) throw Error('usage: node bench/upstream.cjs CHECKOUTS_DIRECTORY');
-const results = projects.map((project) => measure(project, process.argv[2]));
-console.log(JSON.stringify({ node: process.version, slots, results }, null, 2));
+module.exports = { prepare, projects, slots, bin };
+if (require.main === module) {
+  if (process.argv.length !== 3) throw Error('usage: node bench/upstream.cjs CHECKOUTS_DIRECTORY');
+  const results = projects.map((project) => measure(project, process.argv[2]));
+  console.log(JSON.stringify({ node: process.version, slots, results }, null, 2));
+}

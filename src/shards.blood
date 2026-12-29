@@ -1,0 +1,61 @@
+namespace clot
+
+@derive(std.Json)
+priv struct Shard {
+    names: Vec<str> = [],
+    skip: bool = false,
+    expected: str = "",
+    ms: u64 = 0,
+}
+
+@derive(std.Json)
+priv struct Partition {
+    file: str,
+    sha: str,
+    groups: Vec<Shard>,
+}
+
+priv fn split_jobs(o: Options, mut jobs: Vec<Job>) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let text = std.sys.Fs.read_text(o.shards)?
+    let parts: Vec<Partition> = std.json.decode(text) catch {
+        std.json.Bad { .. } => fail std.sys.io(.Invalid, "invalid shard plan ${o.shards}"),
+    }
+    // When mixed plans have no shared slots, a fresh process must run
+    // the entire file exactly once. Its CLI has no per-shard selector.
+    if (o.jobs == 1 || o.resident == 0) && (jobs.any { j => j.fresh }) { return }
+    let expanded: Vec<Job> = []
+    for job in jobs {
+        let partitioned = false
+        for part in parts {
+            if part.file != job.label || job.fresh { continue }
+            let bytes = std.sys.Fs.read(std.path.join(o.root, job.label))?
+            if part.sha != std.enc.hex_32(std.crypto.sha256(bytes)) { continue }
+            let n = part.groups.len()
+            if partitioned || n < 2 || n > 32 { fail std.sys.io(.Invalid, o.shards) }
+            let matched: Vec<str> = []
+            for i in 0..n {
+                let group = part.groups[i]
+                if group.expected.len() != 64 || group.names.is_empty() || group.skip != (i + 1 == n) {
+                    fail std.sys.io(.Invalid, o.shards)
+                }
+                if group.skip {
+                    if group.names != matched { fail std.sys.io(.Invalid, "incomplete shard plan") }
+                } else {
+                    for name in group.names {
+                        if matched.contains(name) { fail std.sys.io(.Invalid, "overlapping shard names") }
+                        matched.push(name.clone())
+                    }
+                }
+                let piece = job.clone()
+                piece.shard = group.clone()
+                piece.tag = " · ${i+1}/$n"
+                piece.priority = group.ms
+                expanded.push(move piece)
+            }
+            partitioned = true
+        }
+        if !partitioned { expanded.push(job.clone()) }
+    }
+    expanded.sort_by { a, b => Ord.cmp(b.priority, a.priority) }
+    jobs = move expanded
+}

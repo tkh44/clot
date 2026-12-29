@@ -5,6 +5,7 @@ const { resolve } = require('node:path');
 const { parentPort } = require('node:worker_threads');
 
 const turn = () => new Promise((done) => setImmediate(done));
+const { pathToFileURL } = require('node:url');
 let owner;
 let rounds = 0;
 
@@ -18,13 +19,15 @@ async function execute(job) {
   }
 }
 
-async function runJob({ file, pattern }) {
+async function runJob({ file, pattern, sharedRound, shard, track }) {
   const start = performance.now();
   let stdout = '',
     stderr = '',
     failed = false,
     summary = false;
   const target = resolve(file);
+  let inputs = [];
+  const leave = sharedRound ? require('./scope.cjs').enter(track) : null;
   // Keep the host protocol separate from application output.
   const out = process.stdout.write;
   const err = process.stderr.write;
@@ -41,17 +44,24 @@ async function runJob({ file, pattern }) {
     stderr += s;
   });
   try {
-    if (owner && target !== owner) throw Error('Worker ownership changed');
+    if (!sharedRound && owner && target !== owner) throw Error('Worker ownership changed');
     owner = target;
     process.argv[1] = target;
+    const selector = shard.expected
+      ? new RegExp('^(?:' + shard.names.map((name) => RegExp.escape(name)).join('|') + ')$')
+      : pattern
+        ? new RegExp(pattern)
+        : null;
     const events = run({
       files: [],
       isolation: 'none',
-      testNamePatterns: pattern ? [new RegExp(pattern)] : undefined,
-      setup() {
+      testNamePatterns: selector && !shard.skip ? [selector] : undefined,
+      testSkipPatterns: selector && shard.skip ? [selector] : undefined,
+      async setup() {
         try {
           delete require.cache[target];
-          require(target);
+          if (target.endsWith('.cjs')) require(target);
+          else await import(pathToFileURL(target).href + '?round=' + rounds);
         } catch (error) {
           failed = true;
           stderr += String(error.stack || error);
@@ -64,20 +74,28 @@ async function runJob({ file, pattern }) {
     });
     for await (const chunk of events.compose(tap)) stdout += chunk;
     if (!summary || process.exitCode) failed = true;
+    if (!failed && shard.expected) {
+      const { cases, fingerprint } = require('./split.cjs');
+      if (fingerprint(cases(stdout)) !== shard.expected)
+        throw Error('Shard case mismatch for ' + file);
+    }
   } catch (error) {
     failed = true;
     stderr += String(error.stack || error);
   } finally {
     process.stdout.write = out;
     process.stderr.write = err;
+    if (leave) inputs = leave();
   }
+  rounds++;
   return {
     file,
     ms: Math.round(performance.now() - start),
     stdout,
     stderr,
     ok: !failed,
-    round: ++rounds,
+    round: sharedRound || rounds,
+    inputs,
   };
 }
 

@@ -33,7 +33,7 @@ function setup(t) {
       }),
   };
 }
-for (const engine of ['fresh', 'pool', 'embedded']) {
+for (const engine of ['fresh', 'pool', 'embedded', 'shared']) {
   test(engine + ' writes samples, private run data, nested spans and trace events', (t) => {
     const { write, out, run } = setup(t);
     write(

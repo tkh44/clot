@@ -201,7 +201,7 @@ function change(){
   selection=jobs[0];focusJob=null;
   text('wall',seconds(r.ms));text('machine',r.engine+' · '+r.rows.length+' jobs');
   text('occupancy',pct(r.rows.reduce((s,j)=>s+j.ms,0)/(r.slots*Math.max(r.ms,1))));
-  text('slots',r.slots+' slots · '+r.persistent_jobs+' persistent');
+  text('slots',r.slots+' slots · '+r.worker_slots+' persistent');
   text('longest',seconds(selection.ms));text('limiter',short(selection.label));
   text('tests',r.tests);text('outcome',r.empty?'No matching tests':r.skipped+' skipped · '+r.failed+' failed jobs');
   el('outcome').style.color=r.failed||r.empty?'var(--red)':'var(--warm)';

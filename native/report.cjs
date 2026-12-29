@@ -45,7 +45,8 @@ function normalize(dir, report) {
       // into logical slots, compensating for callback and rounding jitter.
       if (lane === 'fresh') {
         let i = available.findIndex((end) => end <= offset_us);
-        if (i < 0 && available.length < slots - persistent_jobs) i = available.length;
+        if (i < 0 && available.length < slots - (report.worker_slots ?? persistent_jobs))
+          i = available.length;
         if (i < 0) i = available.indexOf(Math.min(...available));
         available[i] = offset_us + ms * 1000;
         lane = 'fresh-' + i;
@@ -74,6 +75,7 @@ function normalize(dir, report) {
     engine,
     unix_us,
     persistent_jobs,
+    worker_slots: report.worker_slots ?? persistent_jobs,
     rows,
     lanes,
   };
@@ -111,6 +113,7 @@ function traces(rounds) {
         'clot.jobs': r.rows.length,
         'clot.slots': r.slots,
         'clot.resident': r.persistent_jobs,
+        'clot.worker_slots': r.worker_slots,
       }),
     });
     const pid = r.sequence;

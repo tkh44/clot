@@ -31,11 +31,11 @@ jobs:
           blood test
           blood build --release clot.main -o ./clot
           ./native/build.sh
-      - name: Exercise all three engines
+      - name: Exercise all four engines
         run: |
           node --test test/*.test.cjs
           node bench/run.cjs
       - name: Verify README charts against recorded timings
         run: |
           node bench/charts.cjs
-          git diff --exit-code -- docs/upstream.svg docs/workers.svg
+          git diff --exit-code -- docs/*.svg

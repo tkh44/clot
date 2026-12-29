@@ -127,6 +127,7 @@ priv struct Snapshot {
     files: Vec<str>,
     all: str,
     dependencies: str,
+    stamps: Vec<str>,
 }
 
 priv fn snapshot(o: Options) -> Snapshot needs { std.sys.Fs } fails { std.sys.IoError } {
@@ -139,5 +140,6 @@ priv fn snapshot(o: Options) -> Snapshot needs { std.sys.Fs } fails { std.sys.Io
         if !test_file(path) { deps.push(stamp.clone()) }
         stamps.push(move stamp)
     }
-    Snapshot { files: move paths, all: std.text.join(stamps, "\n"), dependencies: std.text.join(deps, "\n") }
+    let all = std.text.join(stamps, "\n")
+    Snapshot { files: move paths, all: move all, dependencies: std.text.join(deps, "\n"), stamps: move stamps }
 }

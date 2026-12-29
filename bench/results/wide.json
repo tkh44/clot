@@ -1,0 +1,200 @@
+{
+  "node": "v26.15.1",
+  "slots": 14,
+  "results": [
+    {
+      "name": "Fastify",
+      "repo": "fastify/fastify",
+      "rev": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
+      "files": 25,
+      "tests": 121,
+      "specs": [],
+      "preparationMs": 259.1,
+      "runs": [
+        {
+          "node": 291.1,
+          "clot": 240.3
+        },
+        {
+          "clot": 245.5,
+          "node": 298.2
+        },
+        {
+          "node": 296.1,
+          "clot": 239.7
+        },
+        {
+          "clot": 246.2,
+          "node": 292.3
+        },
+        {
+          "node": 293,
+          "clot": 236.2
+        },
+        {
+          "clot": 242.2,
+          "node": 290.4
+        }
+      ],
+      "warm": [
+        65,
+        32,
+        50,
+        29,
+        26,
+        32,
+        49,
+        34
+      ],
+      "changes": []
+    },
+    {
+      "name": "Marked",
+      "repo": "markedjs/marked",
+      "rev": "3ce271c1048aa788e3c7225f9e523c9932e7db89",
+      "files": 7,
+      "tests": 562,
+      "specs": [
+        "test/unit/bin.test.js=4::bin/marked"
+      ],
+      "preparationMs": 1271.7,
+      "runs": [
+        {
+          "node": 1292.6,
+          "clot": 563.4
+        },
+        {
+          "clot": 551.8,
+          "node": 1321.4
+        },
+        {
+          "node": 1376.9,
+          "clot": 572.5
+        },
+        {
+          "clot": 601.2,
+          "node": 1449.6
+        },
+        {
+          "node": 1389,
+          "clot": 589.2
+        },
+        {
+          "clot": 571.5,
+          "node": 1407.3
+        }
+      ],
+      "warm": [
+        469,
+        486,
+        479,
+        497,
+        507,
+        499,
+        500,
+        517
+      ],
+      "changes": []
+    },
+    {
+      "name": "Nano ID",
+      "repo": "ai/nanoid",
+      "rev": "194748e3074ecf4252bde95afabf28141b83aade",
+      "files": 4,
+      "tests": 91,
+      "specs": [
+        "test/index.test.js=6::node::browser",
+        "test/bin.test.js=5::CLI",
+        "test/non-secure.test.js=3::non secure"
+      ],
+      "preparationMs": 322.9,
+      "runs": [
+        {
+          "node": 339.7,
+          "clot": 218.5
+        },
+        {
+          "clot": 202.4,
+          "node": 337.3
+        },
+        {
+          "node": 330.8,
+          "clot": 200.5
+        },
+        {
+          "clot": 201.6,
+          "node": 324.8
+        },
+        {
+          "node": 317.7,
+          "clot": 202.8
+        },
+        {
+          "clot": 202.3,
+          "node": 325.6
+        }
+      ],
+      "warm": [
+        117,
+        157,
+        146,
+        117,
+        129,
+        127,
+        139,
+        130
+      ],
+      "changes": []
+    },
+    {
+      "name": "Pino",
+      "repo": "pinojs/pino",
+      "rev": "1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40",
+      "files": 28,
+      "tests": 477,
+      "specs": [
+        "test/basic.test.js=4",
+        "test/exit.test.js=2",
+        "test/syncfalse.test.js=2"
+      ],
+      "preparationMs": 522.9,
+      "runs": [
+        {
+          "node": 530.9,
+          "clot": 251.7
+        },
+        {
+          "clot": 235.4,
+          "node": 526.9
+        },
+        {
+          "node": 537.6,
+          "clot": 250.8
+        },
+        {
+          "clot": 261.4,
+          "node": 548.5
+        },
+        {
+          "node": 538,
+          "clot": 236.1
+        },
+        {
+          "clot": 258.5,
+          "node": 542.1
+        }
+      ],
+      "warm": [
+        154,
+        146,
+        162,
+        153,
+        157,
+        152,
+        158,
+        163
+      ],
+      "changes": []
+    }
+  ]
+}

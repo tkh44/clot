@@ -30,6 +30,8 @@ priv struct Report {
     rows: Vec<ResultRow>,
     engine: str = "fresh",
     persistent_jobs: u64 = 0,
+    worker_slots: u64 = 0,
+    partial: bool = false,
     round: u64 = 1,
 }
 
@@ -113,7 +115,7 @@ priv fn batch(o: Options, jobs: Vec<Job>, width: u64, kind: str, mut report: Rep
 priv fn prioritize(mut jobs: Vec<Job>, history: Map<str, u64>) {
     if history.is_empty() { return }
     for i in 0..jobs.len() {
-        let estimate = history.get(jobs[i].label) ?? jobs[i].priority
+        let estimate = history.get("${jobs[i].label}${jobs[i].tag}") ?? jobs[i].priority
         jobs[i].priority = estimate
     }
     jobs.sort_by { a, b => Ord.cmp(b.priority, a.priority) }
@@ -122,7 +124,7 @@ priv fn prioritize(mut jobs: Vec<Job>, history: Map<str, u64>) {
 priv fn remember(report: Report, mut history: Map<str, u64>) {
     if report.failed != 0 { return }
     for row in report.rows {
-        if row.lane == "fresh" {
+        if row.lane == "fresh" || report.engine == "shared" {
             let _ = history.put(row.label.clone(), row.ms)
         }
     }

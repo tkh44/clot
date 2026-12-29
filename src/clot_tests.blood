@@ -97,3 +97,12 @@ test "globs match root and nested files without crossing separators with a singl
     assert !glob_matches("test/*.js", "test/unit/file.js")
     assert !glob_matches("**/foo/*", "sub/foo")
 }
+
+test "incremental runs and shards require the shared engine and an unambiguous scope" {
+    assert parse(["watch", "--changed"], 8) is .None
+    assert parse(["--engine", "shared", "--changed"], 8) is .None
+    assert parse(["watch", "--engine", "shared", "--changed"], 8) is .Some
+    assert parse(["--engine", "pool", "--shards", "plan.json"], 8) is .None
+    assert parse(["--engine", "shared", "--shards", "plan.json", "-t", "^one"], 8) is .None
+    assert parse(["--engine", "shared", "--shards", "plan.json"], 8) is .Some
+}

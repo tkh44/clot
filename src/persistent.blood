@@ -5,11 +5,18 @@ priv struct Request {
     file: str,
     pattern: str,
     sample: str = "",
+    width: u64 = 0,
+    tag: str = "",
+    track: bool = false,
+    watch: Vec<str> = [],
+    shard: Shard = Shard {},
 }
 
 @derive(std.Json)
 priv struct Response {
     file: str,
+    lane: u64,
+    inputs: Vec<str>,
     stdout: str,
     stderr: str,
     ms: u64,
@@ -26,6 +33,17 @@ priv fn eligible(job: Job) -> bool {
 priv fn dispatch(o: Options, move jobs: Vec<Job>, mut cold: Vec<Job>) -> Vec<Request> {
     let requests: Vec<Request> = []
     let limit = std.num.min(o.jobs, 16)
+    if o.engine == "shared" {
+        if (jobs.any { j => j.fresh }) {
+            limit = std.num.min(o.resident, std.num.min(limit, o.jobs / 2))
+        }
+        for job in jobs {
+            if job.fresh || limit == 0 { cold.push(job.clone()) }
+            else { requests.push(Request { file: job.label.clone(), pattern: job.pattern.clone(), width: limit,
+                track: o.changed, tag: job.tag.clone(), shard: job.shard.clone() }) }
+        }
+        return move requests
+    }
     if jobs.len() > limit || (jobs.any { j => !eligible(j) }) {
         limit = std.num.min(o.resident, std.num.min(limit, o.jobs / 2))
     }
@@ -54,7 +72,7 @@ priv fn launch(o: Options) -> std.sys.IoChild needs { std.sys.Process, std.sys.F
     std.sys.spawn_io(cmd, opts)?
 }
 
-priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: Report, o: Options)
+priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: Report, o: Options, mut graph: Map<str, Vec<str>>)
     needs { std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let buffer = std.bytes.Bytes.new()
     let deadline = std.sys.Clock.now() + o.timeout_ms * 1_000_000
@@ -74,15 +92,16 @@ priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: 
     if rows.len() != requests.len() { fail std.sys.io(.Invalid, "incomplete worker results") }
     for i in 0..rows.len() {
         let r = rows[i]
-        if r.file != requests[i].file || r.round != report.round {
+        if r.file != requests[i].file || r.round != report.round || r.lane >= report.worker_slots {
             fail std.sys.io(.Invalid, "worker result identity mismatch")
         }
+        if o.changed { let _ = graph.put(r.file.clone(), r.inputs.clone()) }
         let tests = count(r.stdout, "# tests ") ?? 0
         let skipped = count(r.stdout, "# skipped ") ?? 0
         let ok = r.ok && count(r.stdout, "# fail ") is .Some(0) &&
             (tests > 0 || !requests[i].pattern.is_empty())
         if !ok { report.failed += 1 }
-        let label = r.file.clone()
+        let label = "${r.file}${requests[i].tag}"
         let status = if ok { "pass" } else { "fail" }
         if !o.json && (!ok || o.verbose) {
             std.sys.Stdio.eprintln("$label  $status\n${r.stdout}${r.stderr}")
@@ -90,19 +109,22 @@ priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: 
         report.tests += tests
         report.skipped += skipped
         let cpu = if requests[i].sample.is_empty() { "" } else { "r${report.sequence}-worker-$i.cpuprofile" }
-        report.rows.push(ResultRow { lane: "worker-$i", cpu_file: move cpu,
+        report.rows.push(ResultRow { lane: "worker-${r.lane}", cpu_file: move cpu,
             offset_us: r.start_us - std.num.min(r.start_us, report.start_us), label: move label, ms: r.ms, passed: ok,
             tests, skipped, status: move status, stdout: r.stdout.clone(), stderr: r.stderr.clone() })
     }
 }
 
-// One child owns one immutable assignment. Replan on every watch event.
+// Pinned engines require stable assignments. Shared lanes accept a new queue each round.
 // Recycle after any failure, a dependency change, reassignment or 64 rounds.
 priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u64) -> u8
     needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed } {
     let start = initial
     let deps = ""
+    let graph: Map<str, Vec<str>> = Map.new()
+    let prior: Vec<str> = []
+    let stamps: Vec<str> = []
     let previous = ""
     let history: Map<str, u64> = Map.new()
     let round: u64 = 0
@@ -112,17 +134,36 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
         let solo: Vec<Job> = []
         let cold: Vec<Job> = []
         plan(o, before.files, mut jobs, mut solo)?
+        let partial = false
+        if o.changed && round > 0 {
+            if !solo.is_empty() || (jobs.any { j => j.fresh }) ||
+                !focus_changed(mut jobs, graph, prior, stamps, before) { return 3 }
+            partial = true
+        }
+        if o.changed {
+            prior = before.files.clone()
+            stamps = before.stamps.clone()
+        }
+        if !o.shards.is_empty() { split_jobs(o, mut jobs)? }
         let total = jobs.len() + solo.len()
         if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
+        if o.engine == "shared" { prioritize(mut jobs, history) }
         let requests = dispatch(o, move jobs, mut cold)
+        if o.changed && round == 0 && !requests.is_empty() {
+            requests[0].watch = before.files.clone()
+        }
         let line = "${std.json.encode(requests)}\n"
-        if round > 0 && (line != previous || deps != before.dependencies) { return 3 }
+        if round > 0 && ((o.engine != "shared" && line != previous) || (!o.changed && deps != before.dependencies)) { return 3 }
         deps = before.dependencies.clone()
         previous = line.clone()
         round += 1
+        let width = if o.engine == "shared" && !requests.is_empty() {
+            std.num.min(requests.len(), requests[0].width)
+        } else { requests.len() }
         let report = Report { rows: [], jobs: total, engine: o.engine.clone(),
-            persistent_jobs: requests.len(), round, sequence: done + 1,
+            persistent_jobs: requests.len(), worker_slots: width, partial, round, sequence: done + 1,
             slots: o.jobs, start_us: start / 1000 }
+        if partial && !o.json { std.sys.Stdio.eprintln("Affected tests only") }
         if !o.json {
             std.sys.Stdio.eprintln("Clot  ·  ${o.engine}  ·  round $round  ·  ${requests.len()}/$total persistent")
         }
@@ -137,8 +178,8 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
             } else { child.write_all(line)? }
         }
         prioritize(mut cold, history)
-        batch(o, cold, o.jobs - requests.len(), "fresh", mut report)?
-        if !requests.is_empty() { collect(mut child, requests, mut report, o)? }
+        batch(o, cold, o.jobs - width, "fresh", mut report)?
+        if !requests.is_empty() { collect(mut child, requests, mut report, o, mut graph)? }
         batch(o, solo, 1, "exclusive", mut report)?
         if before.all != snapshot(o)?.all {
             std.sys.Stdio.eprintln("Sources changed during validation. Discarding this round.")
@@ -150,8 +191,19 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
         done += 1
         if o.action == "watch" {
             std.sys.Stdio.eprintln("Watching for changes…")
-            while snapshot(o)?.all == before.all { std.sys.Clock.sleep(std.time.millis(75)) }
-            std.sys.Clock.sleep(std.time.millis(35))
+            if o.changed && !requests.is_empty() {
+                while snapshot(o)?.all == before.all {
+                    child.write_all("[]\n")?
+                    let signal = std.bytes.Bytes.new()
+                    if child.read_stdout_within(mut signal, 5_000_000_000)? != 1 {
+                        fail std.sys.io(.UnexpectedEof, "watch host exited")
+                    }
+                }
+                std.sys.Clock.sleep(std.time.millis(2))
+            } else {
+                while snapshot(o)?.all == before.all { std.sys.Clock.sleep(std.time.millis(75)) }
+                std.sys.Clock.sleep(std.time.millis(35))
+            }
             if code != 0 { return 3 }
         } else if code != 0 || done >= o.repeat { return code }
         if round >= 64 { return 3 }

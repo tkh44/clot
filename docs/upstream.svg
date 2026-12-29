@@ -33,7 +33,7 @@
 <text x="32" y="351" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">25 files · 121 tests</text>
 <rect x="240" y="310" width="173.30" height="15" rx="3" fill="#a6b6ff"/>
 <rect x="240" y="334" width="167.69" height="15" rx="3" fill="#65ddbc"/>
-<text x="962" y="324" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">495.1 ms</text>
+<text x="962" y="324" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">495.2 ms</text>
 <text x="962" y="349" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">479.1 ms</text>
 <text x="32" y="409" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="700">Nano ID</text>
 <text x="32" y="433" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">4 files · 91 tests</text>

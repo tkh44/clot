@@ -23,7 +23,7 @@ const box = (x, y, w, h, color, r = 0) =>
   `<rect x="${x}" y="${y}" width="${w.toFixed(2)}" height="${h}" rx="${r}" fill="${color}"/>`;
 const key = (x, text, color) =>
   box(x, 38, 13, 13, color, 3) + label(x + 22, 51, text, 17, ink, 'start', 600);
-const ms = (n) => Number(n.toFixed(1)) + ' ms';
+const ms = (n) => Math.round((n + 1e-8) * 10) / 10 + ' ms';
 function chart(file, title, height, description, elements) {
   const body = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}" viewBox="0 0 1000 ${height}" role="img" aria-labelledby="title desc">`,
@@ -123,3 +123,83 @@ function workers() {
 }
 projects();
 workers();
+
+function comparison() {
+  const data = require('./results/compare.json');
+  const rows = [
+    ['CLI startup + run', '72 tests', data.fresh.vitest, data.fresh.clot],
+    ['Shared module edit', '72 tests', data.watch.vitest.full, data.watch.clot.full],
+    ['Single test file edit', '12 tests', data.watch.vitest.single, data.watch.clot.single],
+  ].map(([name, detail, v, c]) => ({ name, detail, v: median(v), c: median(c) }));
+  const width = 420 / Math.max(...rows.flatMap((r) => [r.v, r.c]));
+  const parts = [key(694, 'Vitest', lilac), key(814, 'Clot shared', mint)];
+  rows.forEach(({ name, detail, v, c }, i) => {
+    const y = 161 + i * 90;
+    parts.push(
+      label(32, y - 3, name, 20, ink, 'start', 600),
+      label(32, y + 21, detail, 16, muted),
+      box(273, y - 21, width * v, 16, lilac, 3),
+      box(273, y + 5, width * c, 16, mint, 3),
+      label(826, y - 7, ms(v), 18, lilac, 'end', 600),
+      label(826, y + 20, ms(c), 18, mint, 'end', 600),
+      label(964, y + 8, (v / c).toFixed(2) + '×', 25, ink, 'end', 700)
+    );
+  });
+  chart(
+    'compare.svg',
+    'Catalog benchmark · ESM',
+    397,
+    'Median wall time · 6 slots · Same assertions · Vitest ' + data.vitest + ' with threads',
+    parts
+  );
+}
+
+function targets() {
+  const data = require('./results/targets.json');
+  const parts = [];
+  const headers = [
+    ['Project', 32],
+    ['Node CLI', 347],
+    ['Clot CLI', 500],
+    ['Speedup', 640],
+    ['Warm round', 811],
+    ['Test edit', 965],
+  ];
+  headers.forEach(([title, x], i) =>
+    parts.push(label(x, 144, title, 16, muted, i ? 'end' : 'start', 600))
+  );
+  data.results.forEach(({ name, tests, runs, warm, changes }, i) => {
+    const n = median(runs.map((r) => r.node)),
+      c = median(runs.map((r) => r.clot));
+    const edit = median(changes.map((r) => r.ms));
+    const y = 189 + i * 68;
+    parts.push(
+      label(32, y, name, 20, ink, 'start', 600),
+      label(32, y + 20, tests + ' tests', 15, muted),
+      label(347, y + 5, ms(n), 19, lilac, 'end'),
+      label(500, y + 5, ms(c), 19, ink, 'end'),
+      label(640, y + 5, (n / c).toFixed(2) + '×', 20, n / c >= 2 ? mint : ink, 'end', 700),
+      label(811, y + 5, ms(median(warm)), 19, ink, 'end'),
+      label(965, y + 5, ms(edit), 19, edit < 50 ? mint : ink, 'end', 600),
+      box(32, y + 35, 936, 1, rule)
+    );
+  });
+  parts.push(
+    label(
+      32,
+      472,
+      'Speedup compares CLI medians. Warm rounds use Clot’s internal clock. Edits run the affected file in full.',
+      16,
+      muted
+    )
+  );
+  chart(
+    'targets.svg',
+    'Shared workers on public test suites',
+    496,
+    '1,251 tests · 64 files · 6 slots · Precomputed split plans for Marked, Nano ID and Pino',
+    parts
+  );
+}
+comparison();
+targets();
