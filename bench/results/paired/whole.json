@@ -1,0 +1,274 @@
+{
+  "node": "v26.15.1",
+  "slots": 6,
+  "results": [
+    {
+      "name": "Fastify",
+      "repo": "fastify/fastify",
+      "rev": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
+      "files": 25,
+      "tests": 121,
+      "specs": [],
+      "preparationMs": 474.3,
+      "runs": [
+        {
+          "node": 493.6,
+          "before": 205.4,
+          "after": 222.5
+        },
+        {
+          "after": 218.9,
+          "before": 214.5,
+          "node": 496.2
+        },
+        {
+          "node": 485.3,
+          "before": 225.1,
+          "after": 211.2
+        },
+        {
+          "after": 206.7,
+          "before": 216.8,
+          "node": 487
+        },
+        {
+          "node": 486.5,
+          "before": 226.3,
+          "after": 232.4
+        },
+        {
+          "after": 221.1,
+          "before": 220.6,
+          "node": 491.7
+        }
+      ],
+      "warm": {
+        "before": [
+          61,
+          53,
+          48,
+          54,
+          45,
+          40,
+          44,
+          41
+        ],
+        "after": [
+          62,
+          62,
+          49,
+          44,
+          54,
+          39,
+          52,
+          40
+        ]
+      },
+      "changes": {
+        "before": [],
+        "after": []
+      }
+    },
+    {
+      "name": "Marked",
+      "repo": "markedjs/marked",
+      "rev": "3ce271c1048aa788e3c7225f9e523c9932e7db89",
+      "files": 7,
+      "tests": 562,
+      "specs": [],
+      "preparationMs": 1254.4,
+      "runs": [
+        {
+          "node": 1314.4,
+          "before": 1380.1,
+          "after": 1333
+        },
+        {
+          "after": 1359.1,
+          "before": 1349.3,
+          "node": 1280.1
+        },
+        {
+          "node": 1275.6,
+          "before": 1328,
+          "after": 1332.4
+        },
+        {
+          "after": 1335.8,
+          "before": 1326.4,
+          "node": 1265.1
+        },
+        {
+          "node": 1282.5,
+          "before": 1313.6,
+          "after": 1332.5
+        },
+        {
+          "after": 1325.8,
+          "before": 1320.7,
+          "node": 1265.1
+        }
+      ],
+      "warm": {
+        "after": [
+          1255,
+          1250,
+          1239,
+          1239,
+          1212,
+          1231,
+          1231,
+          1235
+        ],
+        "before": [
+          1245,
+          1241,
+          1215,
+          1210,
+          1212,
+          1220,
+          1219,
+          1241
+        ]
+      },
+      "changes": {
+        "after": [],
+        "before": []
+      }
+    },
+    {
+      "name": "Nano ID",
+      "repo": "ai/nanoid",
+      "rev": "194748e3074ecf4252bde95afabf28141b83aade",
+      "files": 4,
+      "tests": 91,
+      "specs": [],
+      "preparationMs": 270.3,
+      "runs": [
+        {
+          "node": 289.9,
+          "before": 298.9,
+          "after": 294.1
+        },
+        {
+          "after": 288.4,
+          "before": 314.3,
+          "node": 294.1
+        },
+        {
+          "node": 283.5,
+          "before": 313.1,
+          "after": 287.4
+        },
+        {
+          "after": 291.6,
+          "before": 298.5,
+          "node": 287.8
+        },
+        {
+          "node": 292.9,
+          "before": 308.7,
+          "after": 281.4
+        },
+        {
+          "after": 287.3,
+          "before": 289.4,
+          "node": 288.6
+        }
+      ],
+      "warm": {
+        "before": [
+          242,
+          246,
+          267,
+          266,
+          250,
+          253,
+          265,
+          256
+        ],
+        "after": [
+          255,
+          263,
+          244,
+          248,
+          260,
+          250,
+          274,
+          255
+        ]
+      },
+      "changes": {
+        "before": [],
+        "after": []
+      }
+    },
+    {
+      "name": "Pino",
+      "repo": "pinojs/pino",
+      "rev": "1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40",
+      "files": 28,
+      "tests": 477,
+      "specs": [],
+      "preparationMs": 555.4,
+      "runs": [
+        {
+          "node": 574.2,
+          "before": 502.5,
+          "after": 509.8
+        },
+        {
+          "after": 508.4,
+          "before": 499.5,
+          "node": 565.5
+        },
+        {
+          "node": 577.9,
+          "before": 504.9,
+          "after": 505.6
+        },
+        {
+          "after": 508.6,
+          "before": 520.9,
+          "node": 576.1
+        },
+        {
+          "node": 573.1,
+          "before": 521.8,
+          "after": 511.5
+        },
+        {
+          "after": 506.1,
+          "before": 502.6,
+          "node": 573.4
+        }
+      ],
+      "warm": {
+        "after": [
+          435,
+          431,
+          432,
+          431,
+          431,
+          436,
+          435,
+          432
+        ],
+        "before": [
+          433,
+          434,
+          434,
+          434,
+          434,
+          432,
+          434,
+          434
+        ]
+      },
+      "changes": {
+        "after": [],
+        "before": []
+      }
+    }
+  ]
+}

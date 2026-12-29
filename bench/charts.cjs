@@ -124,8 +124,7 @@ function workers() {
 projects();
 workers();
 
-function comparison() {
-  const data = require('./results/compare.json');
+function comparison(file, data) {
   const rows = [
     ['CLI startup + run', '72 tests', data.fresh.vitest, data.fresh.clot],
     ['Shared module edit', '72 tests', data.watch.vitest.full, data.watch.clot.full],
@@ -146,7 +145,7 @@ function comparison() {
     );
   });
   chart(
-    'compare.svg',
+    file,
     'Catalog benchmark · ESM',
     397,
     'Median wall time · 6 slots · Same assertions · Vitest ' + data.vitest + ' with threads',
@@ -201,5 +200,8 @@ function targets() {
     parts
   );
 }
-comparison();
+comparison('compare.svg', require('./results/compare.json'));
+comparison('vitest.svg', require('./results/paired/compare-1cbddd5.json'));
 targets();
+
+require('./trends.cjs')({ chart, label, box, median, ms, rule, muted, ink, mint, coral, lilac });

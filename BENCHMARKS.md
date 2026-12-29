@@ -1,32 +1,18 @@
 # Benchmarks
 
-The CLI comparisons measure a new process from launch through exit. Watch measurements start with a real file write. Warm rounds use Clot's internal timer. Each speedup divides the baseline median by the Clot median before rounding.
+We rebuilt [759e6a9](https://github.com/tkh44/clot/commit/759e6a9) and [1cbddd5](https://github.com/tkh44/clot/commit/1cbddd5) from source. The second revision includes the [worker changes](https://github.com/tkh44/clot/commit/d7480b2) and a follow-up fix for incomplete responses on large reports and embedded shutdown. The first attempt with d7480b2 timed out on fast-json-stringify. We discarded the incomplete series, added a 300 KB regression test and restarted every benchmark with the corrected build.
 
-We used Linux x86-64, an AMD Ryzen 9 9950X3D, Node 26.15.1, npm 11.21.3 and Blood 0.0.25. Clot was compiled in release mode with CPU profiling disabled. These are short runs on a shared workstation. Rerun the harness on your own hardware before drawing conclusions about small differences.
+All measurements used the same Linux x86-64 workstation, AMD Ryzen 9 9950X3D, Node 26.15.1, npm 11.21.3 and Blood 0.0.25. Profiling was off. The charts use medians. Percentages measure elapsed time change relative to the earlier Clot build, calculated before rounding. Negative values mean less time. Gray bars mark changes smaller than 2% in either direction for readability. The shading does not indicate statistical significance.
 
-## Matched JavaScript workload
+## Full suite runs
 
-![Vitest versus Clot shared on 72 synthetic ESM tests, including two types of file edits](docs/compare.svg)
+![Six-slot comparisons of the same test selections on Node and two Clot revisions](docs/revisions.svg)
 
-[The harness](bench/compare.cjs) creates six ESM test files that query a 24,000-row catalog. Only the registration import differs between Vitest 5.1.2 and `node:test`. All assertions use `node:assert/strict`. The runners have six slots. Vitest uses `--pool=threads --maxWorkers=6` and a minimal reporter. Clot uses `--engine shared` without splits. Node uses `--test` with the files supplied directly.
+The sum of eight CLI medians fell **4.3%**, from **7,820.55 ms** to **7,482.65 ms**. This summary weights long suites more heavily. We ran each project separately. Commander.js and fast-json-stringify accounted for 336 ms of the 338 ms net reduction. Both finished sooner in all four paired trials. The four smaller suites together took 16 ms longer.
 
-- **CLI** measures six trials per runner with rotating order. Node's median was 78.9 ms, Clot's 77.1 ms and Vitest's 222.7 ms.
-- **Watch** measures eight saves to a shared dependency followed by eight saves to a single test file in each runner. Timing includes debounce, scheduling, execution and checking the returned names. Versioned names verify each save was observed. All 72 cases ran on a dependency change and 12 ran on a test edit.
+The two largest gains occurred on projects that mix fresh processes and shared workers. With six slots, both projects can now use five shared workers and one fresh process. Previously they used three of each. Other worker changes landed at the same time, so the measurements cannot isolate the effect of scheduling alone.
 
-This fixture tests plain JavaScript and favors low startup cost. The **2.89×** CLI and **8.75×** full watch speedups compare Clot with Vitest on this fixture only. Different isolation guarantees and watcher defaults matter. These timings do not predict the cost of a project using TypeScript transforms, Vite plugins, browser tests or mocks. See the [raw trials](bench/results/compare.json).
-
-```sh
-blood build --release clot.main -o ./clot
-tools=$(mktemp -d)
-npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund vitest@5.1.2
-node bench/compare.cjs "$tools/node_modules" > "$tools/compare.json"
-```
-
-## Existing projects
-
-![Node CLI versus Clot shared at six slots, with full warm round times and individual test file edit times](docs/targets.svg)
-
-The chart covers **1,251 tests in 64 files**. Each link below pins the source revision. These are selected `node:test` suites. Package builds, linting, coverage, other test frameworks and type checks are outside the measurement.
+### Selection and checks
 
 | Project | Selection | Files | Tests |
 | --- | --- | ---: | ---: |
@@ -34,86 +20,79 @@ The chart covers **1,251 tests in 64 files**. Each link below pins the source re
 | [Marked](https://github.com/markedjs/marked/tree/3ce271c1048aa788e3c7225f9e523c9932e7db89/test/unit) | `test/unit/*.test.js` | 7 | 562 |
 | [Nano ID](https://github.com/ai/nanoid/tree/194748e3074ecf4252bde95afabf28141b83aade/test) | `test/*.test.js` | 4 | 91 |
 | [Pino](https://github.com/pinojs/pino/tree/1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40/test) | `test/*.test.js` with a literal `node:test` import | 28 | 477 |
+| [Commander.js](https://github.com/tj/commander.js/tree/6d7d1143f1a681dae2116f216cf255212a6208f8) | Top-level test files in `tests` with .js, .cjs or .mjs extensions | 109 | 1,430 |
+| [fast-json-stringify](https://github.com/fastify/fast-json-stringify/tree/8ad2b5f6f4ef8f6aa6c154b58936b15f573bd93f) | All `test/**/*.test.js` | 75 | 856 |
+| [GraphQL.js](https://github.com/graphql/graphql-js/tree/c26e00088bdc4d048566da6d7015e985d0817ffc) | `src/**/__tests__/**/*-test.ts`, excluding separate fuzz and integration commands | 178 | 3,539 |
+| [markdown-it](https://github.com/markdown-it/markdown-it/tree/17d8b39b7b48b9f462048a2ca10af7b5c985e411) | CommonMark and markdown-it source tests, excluding the distribution build tests | 7 | 997 |
 
-### Shared workers and reviewed splits
+Each CLI timing spans startup through exit, including output capture and excluding result parsing. Node receives the selected paths and uses `--test --test-concurrency=6 --test-reporter=tap`. Clot discovers files and uses `--engine shared -j 6 --json`. Trials start with Node, then the earlier and updated builds. Every second trial reverses that order, including the extra GraphQL.js baseline. Each run checks the file selection and nested names including duplicates. Failures, cancellations, skips and pending cases invalidate a run. Builds, installation, coverage, type checks and lint are outside the timings.
 
-[The shared benchmark](bench/targets.cjs) checks the selected files, then runs six pairs of CLI commands, alternating order. Node gets the same test paths with `--test --test-reporter=tap --test-concurrency=6`. Clot uses `--engine shared -j 6 --json` with matching includes. The external clock includes discovery for Clot, process startup, output capture and shutdown. It excludes result parsing.
+- [Four original projects](bench/results/paired/targets.json) have six trials per runner. Both builds use the same plan generated once per project from a successful fresh reference. Marked, Nano ID and Pino split reviewed independent groups within slow files. Fastify runs whole files. Plan preparation is separate and recorded as `preparationMs`. Split suites can repeat setup, so the [harness](bench/targets.cjs) compares nested test paths per file and counts cases independently of repeated suite wrappers.
+- [Four larger projects](bench/results/paired/large.json) have four trials per runner. The [harness](bench/large.cjs) compares suite names and counts as well. All files run whole. Four Commander.js files with the `.cjs` extension, four fast-json-stringify files that mutate the timezone and one markdown-it file that checks `isMainThread` run in fresh processes on both builds.
+- GraphQL.js uses the same [experimental discovery patch](bench/typescript.patch) on both builds. Node handles type stripping. The regular Clot build discovers JavaScript tests only. GraphQL.js normally uses single-process testing. With those isolation settings and TAP reporting its Node median was **1,450.3 ms** versus **1,188 ms** for Clot, a **1.22×** ratio. The chart's six-slot Node baseline of 3,015.5 ms gives a larger 2.54× ratio.
 
-One untimed fresh reference run provides expected test names and durations. For three projects we reviewed independent groups in specific files and generated reusable plans. The [recorded samples](bench/results/targets.json) include the exact split arguments. Marked's manual-page tests stay together because they write the same file. Splitting can repeat setup and suite wrappers. The harness compares nested test paths with duplicate counts, checks each Clot file against the reference and rejects failures, skips and pending cases. Matching names cannot prove that shared state is harmless.
+A matching test list cannot establish isolation. Shared workers can retain mutable package state. Check behavior with the default fresh engine on your own project.
 
-| Project | Reference + plan | Files split | Edits under 50 ms | Slowest edit |
-| --- | ---: | ---: | ---: | ---: |
-| Fastify | 471.5 ms | 0 | 24 / 25 | 51.8 ms |
-| Marked | 1,282.1 ms | 1 | 5 / 7 | 1,412.4 ms |
-| Nano ID | 307.5 ms | 3 | 1 / 4 | 273.5 ms |
-| Pino | 596.5 ms | 3 | 23 / 28 | 438.6 ms |
+## Warm rounds and file edits
 
-Preparation is excluded from CLI times. Fastify needs no plan and its reference run serves only to check the harness. For the other projects, add the reference and plan cost when starting from scratch. Reuse a plan only while its groups remain independent.
+![Full warm rounds and edit latency for the original four public suites](docs/feedback.svg)
 
-**Warm round** is the median of rounds 2–9 in one Clot invocation. Every selected test runs each round. The clock includes planning and execution and excludes printing and shutdown. There is no warm Node baseline in this series.
+Warm times are rounds 2–9 in one invocation for each revision. Each runs the entire selection. Clot's internal clock covers planning and execution, excluding printing and final shutdown. Fastify dropped from 50 to 44.5 ms, while Nano ID went from 154.5 to 162.5 ms.
 
-**Test edit** measures the time from appending a comment to parsing Clot's JSON report, once per file on a disposable copy. The initial `watch --changed` round runs all files. Each edit must rerun exactly the expected file with its full set of cases. Watch uses no split plan. Across files the median was 10.2 ms. Marked's CLI file took 1.41 seconds. Nano ID's CLI subprocesses and large distribution checks, and Pino's 100 ms waits, still run in full.
+The watch experiment appends a comment to each of 64 test files once in a disposable checkout. The external clock starts at the write and stops when the JSON report has been parsed. Each save must run exactly that file and all its expected cases. No file is split in watch mode. Both builds finished 54 edits under 50 ms. Median latency moved by 0.15 ms. Marked's CLI file had the longest wait, rising from 1,198.7 to 1,208.5 ms.
 
-### How much comes from splitting?
+## Concurrency and isolation
 
-We repeated the CLI benchmark with [whole files at six slots](bench/results/whole.json) and [reviewed plans at 14 slots](bench/results/wide.json). The table gives the ratio of Node time to Clot time within each series. **Below 1× means Clot was slower.** Each runner received the same concurrency limit. At 14 slots Nano ID uses finer splits to expose more parallel work. The other plans keep their group counts. Fastify always runs whole files.
+![Fresh processes and shared workers with six or fourteen slots](docs/controls.svg)
 
-| Project | 6 slots, whole files | 6 slots, planned | 14 slots, planned |
-| --- | ---: | ---: | ---: |
-| Fastify | 2.28× | 2.31× | 1.21× |
-| Marked | 0.96× | 2.48× | 2.42× |
-| Nano ID | 0.96× | 1.43× | 1.62× |
-| Pino | 1.18× | 1.75× | 2.14× |
+Nano ID depends on the plan. With six slots and whole files, its median dropped from 303.8 to 287.9 ms. With a split plan, the updated build still finished sooner in absolute terms at 214.25 ms, but the earlier build ran that same plan in 206.4 ms. At 14 slots the four CLI medians summed to 1,218.5 ms before and 1,218.6 ms after.
 
-Fastify benefits from loading a common dependency across many short files. With more workers, each thread has fewer opportunities to reuse packages. Marked spends much of its time inside a single CLI file, so parallelizing independent cases matters more. Pino benefits from overlapping waits. The gains depend on how the work is distributed.
+The [fresh process series](bench/results/paired/fresh.json) uses eight measured trials after one warmup per runner. The [whole-file series](bench/results/paired/whole.json) uses six trials with shared workers and no splits. The [14-slot series](bench/results/paired/wide.json) uses six trials and finer splits on Nano ID. Each row compares the two builds at the same concurrency. Plans are calibrated separately across series. Raw shared results also include eight full warm rounds per runner.
 
-### Historical fresh process comparison
+## Synthetic catalog
 
-![Median end-to-end wall times for Node and the original Clot fresh engine](docs/upstream.svg)
+![ES module CLI and watch times, then CommonJS first and warm round medians](docs/catalog-changes.svg)
 
-This earlier series used [revision 77bed9d](https://github.com/tkh44/clot/commit/77bed9d3ea13694769c5d821d926c52f005e7302). [The harness](bench/upstream.cjs) compares the discovered file list with Node's glob results before timing. It then runs Node with `--test --test-reporter=tap --test-concurrency=6` and the selected files, and Clot with `-j 6 --json` and the matching includes. Each command starts a fresh process. The external clock includes startup, output capture and shutdown. It excludes setup and result parsing. Clot also performs discovery inside the measured invocation.
+The [ESM comparison](bench/compare.cjs) creates six files and 72 tests querying a 24,000-row catalog. The registration import is the only test code difference between Vitest and Node. Each build gets its own series with Node and Vitest 5.1.2, six trials rotating CLI order and eight edits of each kind. Test names include the saved version. A dependency change runs all 72 cases and a test file change runs 12. External watch timing includes debounce and checking the returned names. See the [earlier build](bench/results/paired/compare-759e6a9.json) and [updated build](bench/results/paired/compare-1cbddd5.json).
 
-Each project gets one warmup pair excluded from the results followed by eight measured pairs, alternating which runner goes first. The chart shows the median wall time of each runner. The harness checks every run against the same sorted list of TAP test and suite names, including nesting and duplicates. It rejects failed, cancelled, skipped or pending tests, mismatched file plans and divergent totals.
+![Vitest and Clot on the same plain JavaScript assertions](docs/vitest.svg)
 
-We ran the full comparison twice on a shared workstation. The chart uses the [second series](bench/results/upstream.json). The [first series](bench/results/upstream-shared.json) overlapped heavier machine activity. Use both to judge variability. Small timing differences can reverse between trials.
+The updated build took 55.65 ms from the CLI, against 68.5 ms for Node and 195.55 ms for Vitest with six threads. The workload uses plain JavaScript. It does not include transforms, browser tests or mocking.
 
-### Reproduce the upstream run
+The [CommonJS comparison](bench/run.cjs) runs nine trials of 11 rounds for each engine with a rotating starting engine. Round one includes worker startup. Warm values are the median of each trial's ten-round rerun median. The clock is internal and has millisecond resolution. See the [earlier build](bench/results/paired/catalog-759e6a9.json) and [updated build](bench/results/paired/catalog-1cbddd5.json). Unlike the public projects, the synthetic benchmarks run in separate blocks per revision. Small differences can reflect changes in system load.
 
-Build Clot following the [README](README.md). Start in the Clot repository with Git, Node and npm on your path. Review the pinned repositories before running their build scripts and tests.
+## Reproduce the comparison
+
+Start with the Clot repository including both commits, a C++20 compiler and matching Node headers, Blood, npm, Git and patch. Review the upstream repositories before running their code. The setup below uses pinned commits. Fastify, Pino and fast-json-stringify do not have npm lockfiles in these checkouts, so dependency resolution may change.
 
 ```sh
 work=$(mktemp -d)
-clot_benchmark_checkout() {
-  git clone --quiet --no-checkout "https://github.com/$1.git" "$work/${1#*/}" &&
-    git -C "$work/${1#*/}" checkout --quiet --detach "$2"
+clot_checkout_pin() {
+  git init -q "$work/${1#*/}" &&
+    git -C "$work/${1#*/}" fetch -q --depth 1 "https://github.com/$1.git" "$2" &&
+    git -C "$work/${1#*/}" checkout -q --detach FETCH_HEAD
 }
-clot_benchmark_checkout fastify/fastify cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a
-clot_benchmark_checkout markedjs/marked 3ce271c1048aa788e3c7225f9e523c9932e7db89
-clot_benchmark_checkout ai/nanoid 194748e3074ecf4252bde95afabf28141b83aade
-clot_benchmark_checkout pinojs/pino 1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40
-(cd "$work/fastify" && npm install --ignore-scripts --no-fund --no-audit)
-(cd "$work/pino" && npm install --ignore-scripts --no-fund --no-audit)
-(cd "$work/marked" && npm ci --ignore-scripts --no-fund --no-audit && npm run build:esbuild)
-node bench/targets.cjs "$work" > "$work/targets.json"
-node bench/targets.cjs "$work" --whole > "$work/whole.json"
-node bench/targets.cjs "$work" --wide > "$work/wide.json"
-node bench/upstream.cjs "$work" > "$work/upstream.json"
+clot_checkout_pin fastify/fastify cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a
+clot_checkout_pin markedjs/marked 3ce271c1048aa788e3c7225f9e523c9932e7db89
+clot_checkout_pin ai/nanoid 194748e3074ecf4252bde95afabf28141b83aade
+clot_checkout_pin pinojs/pino 1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40
+clot_checkout_pin tj/commander.js 6d7d1143f1a681dae2116f216cf255212a6208f8
+clot_checkout_pin fastify/fast-json-stringify 8ad2b5f6f4ef8f6aa6c154b58936b15f573bd93f
+clot_checkout_pin graphql/graphql-js c26e00088bdc4d048566da6d7015e985d0817ffc
+clot_checkout_pin markdown-it/markdown-it 17d8b39b7b48b9f462048a2ca10af7b5c985e411
+
+for project in fastify pino fast-json-stringify; do
+  (cd "$work/$project" && npm install --no-save --ignore-scripts --no-fund --no-audit)
+done
+for project in marked commander.js graphql-js markdown-it; do
+  (cd "$work/$project" && npm ci --ignore-scripts --no-fund --no-audit)
+done
+(cd "$work/marked" && npm run build:esbuild)
+(cd "$work/markdown-it" && npm run build)
+npm install --prefix "$work/tools" --ignore-scripts --no-audit --no-fund vitest@5.1.2
+./bench/paired.sh "$work" "$work" "$work/tools/node_modules" "$work/results"
 ```
 
-Nano ID's selected tests need no dependency installation. Fastify and Pino use unlocked npm installs, so resolved dependency versions can change. The harness requires clean checkouts and checks each commit. It never edits the selected tests.
+The [reproduction script](bench/paired.sh) accepts separate directories for the original and larger checkouts. The example places all eight in the same parent. Run `node bench/charts.cjs` to regenerate the graphics from the [recorded results](bench/results/paired). To graph your own measurements, replace those nine JSON files with the corresponding files from `$work/results` in a working copy first.
 
-## Historical CommonJS worker comparison
-
-![First round and rerun medians for the synthetic catalog suite](docs/workers.svg)
-
-[The catalog benchmark](bench/run.cjs) generates six CommonJS files in a temporary directory. Each imports a [read-only catalog](bench/catalog.cjs) of 24,000 rows and makes 12 queries. The queries filter, rank and check the top ten records. A persistent worker can retain the imported catalog while every query and assertion runs again. This workload favors reuse when initialization takes a large share of runtime.
-
-The chart uses [nine trials](bench/results/catalog.json), rotating the first engine. Each engine runs eleven rounds per trial. The first column shows median first-round time. The second shows the median of each trial's ten-round rerun median. Clot's clock includes planning and initial worker startup. It excludes CLI startup, printing and final shutdown. Every round checks the 72 passing names including duplicates and the number of persistent jobs.
-
-```sh
-./native/build.sh
-node bench/run.cjs
-node bench/run.cjs --series > /tmp/clot-catalog.json
-```
-
-To regenerate the README graphics from the checked-in measurements, run `node bench/charts.cjs`. To chart a new run, replace the corresponding JSON files in `bench/results/` first. The catalog chart requires all three engines.
+The [earlier benchmark report](https://github.com/tkh44/clot/blob/759e6a9/BENCHMARKS.md) documents the original samples. We kept them separate from these side-by-side runs.

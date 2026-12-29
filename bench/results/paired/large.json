@@ -1,0 +1,154 @@
+{
+  "node": "v26.15.1",
+  "slots": 6,
+  "results": [
+    {
+      "name": "Commander.js",
+      "repo": "tj/commander.js",
+      "rev": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+      "patterns": [
+        "tests/*.test.js",
+        "tests/*.test.cjs",
+        "tests/*.test.mjs"
+      ],
+      "fresh": [
+        ".test.cjs"
+      ],
+      "files": 109,
+      "tests": 1430,
+      "runs": [
+        {
+          "node": 894.3,
+          "before": 720.5,
+          "after": 644.4
+        },
+        {
+          "after": 642.1,
+          "before": 716.3,
+          "node": 897.2
+        },
+        {
+          "node": 897.6,
+          "before": 732.8,
+          "after": 662.3
+        },
+        {
+          "after": 664.2,
+          "before": 722.9,
+          "node": 892
+        }
+      ]
+    },
+    {
+      "name": "fast-json-stringify",
+      "repo": "fastify/fast-json-stringify",
+      "rev": "8ad2b5f6f4ef8f6aa6c154b58936b15f573bd93f",
+      "patterns": [
+        "test/**/*.test.js"
+      ],
+      "fresh": [
+        "allof.test.js",
+        "anyof.test.js",
+        "date.test.js",
+        "if-then-else.test.js"
+      ],
+      "files": 75,
+      "tests": 856,
+      "runs": [
+        {
+          "node": 1938.3,
+          "before": 1588.8,
+          "after": 1305.9
+        },
+        {
+          "after": 1314.1,
+          "before": 1576.2,
+          "node": 1948.8
+        },
+        {
+          "node": 1926.2,
+          "before": 1578.1,
+          "after": 1317.8
+        },
+        {
+          "after": 1323.9,
+          "before": 1595.3,
+          "node": 1943.6
+        }
+      ]
+    },
+    {
+      "name": "GraphQL.js",
+      "repo": "graphql/graphql-js",
+      "rev": "c26e00088bdc4d048566da6d7015e985d0817ffc",
+      "patterns": [
+        "src/**/__tests__/**/*-test.ts"
+      ],
+      "fresh": [],
+      "files": 178,
+      "tests": 3539,
+      "runs": [
+        {
+          "node": 3020.5,
+          "before": 1198.4,
+          "after": 1181.5,
+          "single": 1461.6
+        },
+        {
+          "single": 1447.1,
+          "after": 1196.5,
+          "before": 1202.8,
+          "node": 3036.1
+        },
+        {
+          "node": 3003.9,
+          "before": 1189.4,
+          "after": 1160.8,
+          "single": 1444.7
+        },
+        {
+          "single": 1453.5,
+          "after": 1194.5,
+          "before": 1185.3,
+          "node": 3010.5
+        }
+      ]
+    },
+    {
+      "name": "markdown-it",
+      "repo": "markdown-it/markdown-it",
+      "rev": "17d8b39b7b48b9f462048a2ca10af7b5c985e411",
+      "patterns": [
+        "test/cmspec/*.test.mjs",
+        "test/markdown-it/*.test.mjs"
+      ],
+      "fresh": [
+        "pathological.test.mjs"
+      ],
+      "files": 7,
+      "tests": 997,
+      "runs": [
+        {
+          "node": 3026.9,
+          "before": 3026,
+          "after": 3013.5
+        },
+        {
+          "after": 2997.7,
+          "before": 3046.6,
+          "node": 3061.3
+        },
+        {
+          "node": 3066.3,
+          "before": 3039.1,
+          "after": 3051.7
+        },
+        {
+          "after": 3039,
+          "before": 3038.1,
+          "node": 3074.2
+        }
+      ]
+    }
+  ]
+}

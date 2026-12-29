@@ -1,0 +1,5 @@
+--- a/src/discovery.blood
++++ b/src/discovery.blood
+@@ -83 +83 @@
+-    if !javascript(path) { return false }
++    if !javascript(path) && !(path.ends_with(".ts") && !rules.include.is_empty()) { return false }

@@ -8,21 +8,21 @@ Clot is a native test runner written in [Blood](https://github.com/anomalyco/blo
 
 ## Performance
 
-On a six-file ESM fixture, Clot ran all 72 tests in **77.1 ms** from the command line. Vitest took **222.7 ms** and Node took **78.9 ms**. After a shared module changed, Clot reran all 72 tests in **18.6 ms**. Editing one test file took **14.4 ms** for its 12 tests.
+We ran **8,073 tests in 433 files** from eight public projects on the same machine. In six-slot CLI runs the updated shared engine cut median time by **16.9% on fast-json-stringify** and **9.5% on Commander.js**. Nano ID took **3.8% longer**. The sum of the eight project medians fell from 7.82 s to 7.48 s.
 
-![Clot shared versus Vitest on a synthetic catalog. Median speedups of 2.89× at startup, 8.75× after a shared dependency edit and 10.63× after a test file edit.](docs/compare.svg)
+![Before and after CLI times for eight public suites. The largest reduction was 268 ms on fast-json-stringify.](docs/revisions.svg)
 
-The fixture uses identical assertions with different test registration imports. Watch timings include file detection and debounce. Clot runs JavaScript through Node directly. This comparison doesn't cover Vitest's transform pipeline, mocks or browser features.
+Each project used the same files and settings on both revisions. Three projects used previously reviewed splits, and GraphQL.js required an experimental TypeScript discovery patch. The Node column uses process isolation. Clot's shared engine trades some isolation for reuse. The default engine still runs each file in a fresh process.
 
-### Existing Node projects
+### How fast is the edit loop?
 
-Across **1,251 tests in 64 files**, Clot's shared engine ran the selected suites **1.43–2.48× faster** than `node --test` at six slots. Fastify ran whole files. Marked, Nano ID and Pino used precomputed splits for independent groups inside slow files. Plan preparation is separate from CLI time. With splitting disabled, Marked and Nano ID were about 4% slower than Node.
+Across 64 test file edits in Fastify, Marked, Nano ID and Pino, the median went from **9.8 ms to 9.95 ms**. Both builds finished 54 edits in under 50 ms. The slowest edit reran Marked's CLI file in 1.21 s.
 
-![Median CLI speedups over Node with six slots. Fastify 2.31×, Marked 2.48×, Nano ID 1.43× and Pino 1.75×.](docs/targets.svg)
+On a synthetic catalog with 72 ESM tests, Clot ran the full suite in **55.7 ms** from the command line. Vitest took **195.6 ms** and Node took **68.5 ms**. A shared module edit reran all 72 tests, and a test file edit reran 12.
 
-In watch mode, **53 of 64** test file edits finished in under 50 ms. The median was **10.2 ms**. The slowest took **1.41 s** to rerun Marked's CLI tests. Every edit ran the affected file in full.
+![Catalog fixture with identical assertions. Vitest divided by Clot median time was 3.51× for CLI, 8.71× for a dependency edit and 10.55× for a test edit.](docs/vitest.svg)
 
-These are measurements from one Linux workstation. Shared workers trade process isolation for speed. The default fresh engine reduced median CLI time by 3–9% in an earlier run. See the [benchmark notes](BENCHMARKS.md) for pinned projects, raw timings, setup costs and reproduction steps.
+Watch timings include file detection and debounce. This plain JavaScript fixture doesn't cover Vite transforms, plugins, mocks or browser features. See [benchmark details](BENCHMARKS.md) for the [watch results](docs/feedback.svg), [worker configurations](docs/controls.svg), raw trials and reproduction steps.
 
 ## Try it
 

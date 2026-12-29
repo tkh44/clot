@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="778" viewBox="0 0 1000 778" role="img" aria-labelledby="title desc">
+<title id="title">Reruns and file edits</title><desc id="desc">Shared workers   /   Six slots   /   Medians in milliseconds   /   Lower is better</desc>
+<rect x="0" y="0" width="1000.00" height="778" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Reruns and file edits</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Shared workers   /   Six slots   /   Medians in milliseconds   /   Lower is better</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="144" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="600">Workload</text>
+<text x="278" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Files</text>
+<text x="419" y="144" font-size="16" fill="#a6b6ff" text-anchor="end" font-weight="600">Before</text>
+<text x="536" y="144" font-size="16" fill="#f2f4f8" text-anchor="end" font-weight="600">After</text>
+<text x="707" y="144" font-size="16" fill="#a6afbf" text-anchor="middle" font-weight="600">Change in time</text>
+<rect x="32" y="159" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="160" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="185" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">Full warm rounds   ·   Eight reruns per project, internal clock</text>
+<rect x="707" y="198" width="1.00" height="216" rx="0" fill="#566274"/>
+<text x="32" y="232" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="232" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">25</text>
+<text x="419" y="232" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">50 ms</text>
+<text x="536" y="232" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">44.5 ms</text>
+<rect x="585.2666666666667" y="217" width="121.73" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="232" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−11.0%</text>
+<rect x="32" y="251" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="286" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="286" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">7</text>
+<text x="419" y="286" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">448 ms</text>
+<text x="536" y="286" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">444 ms</text>
+<rect x="697.1190476190477" y="271" width="9.88" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="286" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.9%</text>
+<rect x="32" y="305" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="340" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="340" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">4</text>
+<text x="419" y="340" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">154.5 ms</text>
+<text x="536" y="340" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">162.5 ms</text>
+<rect x="707" y="325" width="57.30" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="340" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+5.2%</text>
+<rect x="32" y="359" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="394" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="394" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">28</text>
+<text x="419" y="394" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">227 ms</text>
+<text x="536" y="394" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">225 ms</text>
+<rect x="697.2496328928047" y="379" width="9.75" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="394" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.9%</text>
+<rect x="32" y="413" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="414" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="439" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">Watch mode   ·   File write to JSON report, one edit per file, external clock</text>
+<rect x="707" y="452" width="1.00" height="270" rx="0" fill="#566274"/>
+<text x="32" y="486" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="486" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">25</text>
+<text x="419" y="486" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">8.9 ms</text>
+<text x="536" y="486" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">9.8 ms</text>
+<rect x="707" y="471" width="111.91" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="486" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+10.1%</text>
+<rect x="32" y="505" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="540" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="540" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">7</text>
+<text x="419" y="540" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">34.4 ms</text>
+<text x="536" y="540" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">34.2 ms</text>
+<rect x="700.5658914728683" y="525" width="6.43" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="540" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.6%</text>
+<rect x="32" y="559" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="594" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="594" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">4</text>
+<text x="419" y="594" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">196.5 ms</text>
+<text x="536" y="594" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">195.6 ms</text>
+<rect x="702.2116738780014" y="579" width="4.79" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="594" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.4%</text>
+<rect x="32" y="613" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="648" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="648" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">28</text>
+<text x="419" y="648" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">7.3 ms</text>
+<text x="536" y="648" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">7.15 ms</text>
+<rect x="684.2602739726026" y="633" width="22.74" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="648" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−2.1%</text>
+<rect x="32" y="667" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="702" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">All file edits</text>
+<text x="278" y="702" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">64</text>
+<text x="419" y="702" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">9.8 ms</text>
+<text x="536" y="702" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">9.95 ms</text>
+<rect x="707" y="687" width="16.94" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="702" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+1.5%</text>
+<rect x="32" y="721" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="756" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">759e6a9 → 1cbddd5   ·   Warm rounds use the CLI split plans. Edits run a single affected file in full.</text>
+</g>
+</svg>

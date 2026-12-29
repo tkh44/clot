@@ -48,7 +48,7 @@ function signature(tap) {
   for (const line of tap.split('\n')) {
     const total = /^# (tests|suites|pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line);
     if (total) totals[total[1]] = (totals[total[1]] ?? 0) + Number(total[2]);
-    const subtest = /^( *)# Subtest: (.*)$/.exec(line);
+    const subtest = /^( *)# Subtest: (.*)$/s.exec(line);
     if (subtest) {
       stack.length = subtest[1].length / 4;
       stack.push(subtest[2]);
@@ -62,7 +62,7 @@ function signature(tap) {
   return { totals, names: names.sort() };
 }
 
-function prepare(project, base, concurrency = slots) {
+function prepare(project, base, concurrency = slots, runner = bin) {
   const { name, repo, rev, patterns, nodeImportsOnly } = project;
   const cwd = join(base, repo.split('/')[1]);
   const options = { ...limit, cwd };
@@ -75,14 +75,14 @@ function prepare(project, base, concurrency = slots) {
     .sort();
   assert.ok(files.length);
   const includes = (nodeImportsOnly ? files : patterns).flatMap((p) => ['--include', p]);
-  const plan = JSON.parse(execFileSync(bin, ['list', '--json', ...includes], options));
+  const plan = JSON.parse(execFileSync(runner, ['list', '--json', ...includes], options));
   assert.deepEqual(plan, { parallel: files, exclusive: [] });
   const commands = {
     node: [
       process.execPath,
       ['--test', '--test-reporter=tap', '--test-concurrency=' + concurrency, ...files],
     ],
-    clot: [bin, ['--json', '-j', String(concurrency), ...includes]],
+    clot: [runner, ['--json', '-j', String(concurrency), ...includes]],
   };
   return { cwd, files, options, commands, includes };
 }
@@ -116,7 +116,7 @@ function measure(project, base) {
   return { name, repo, rev, files: files.length, tests: reference.totals.tests, runs };
 }
 
-module.exports = { prepare, projects, slots, bin };
+module.exports = { signature, prepare, projects, slots, bin };
 if (require.main === module) {
   if (process.argv.length !== 3) throw Error('usage: node bench/upstream.cjs CHECKOUTS_DIRECTORY');
   const results = projects.map((project) => measure(project, process.argv[2]));

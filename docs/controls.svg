@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="978" viewBox="0 0 1000 978" role="img" aria-labelledby="title desc">
+<title id="title">Concurrency and isolation</title><desc id="desc">CLI wall time   /   Medians in milliseconds   /   Lower is better</desc>
+<rect x="0" y="0" width="1000.00" height="978" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Concurrency and isolation</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">CLI wall time   /   Medians in milliseconds   /   Lower is better</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="144" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="600">Workload</text>
+<text x="278" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Tests</text>
+<text x="490" y="144" font-size="16" fill="#a6b6ff" text-anchor="end" font-weight="600">Before</text>
+<text x="601" y="144" font-size="16" fill="#f2f4f8" text-anchor="end" font-weight="600">After</text>
+<text x="762" y="144" font-size="16" fill="#a6afbf" text-anchor="middle" font-weight="600">Change in time</text>
+<rect x="32" y="159" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Node</text>
+<rect x="32" y="160" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="185" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">Fresh processes   ·   Six slots</text>
+<rect x="762" y="198" width="1.00" height="216" rx="0" fill="#566274"/>
+<text x="380" y="232" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">482.5 ms</text>
+<text x="32" y="232" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="232" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">121</text>
+<text x="490" y="232" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">461.7 ms</text>
+<text x="601" y="232" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">466.5 ms</text>
+<rect x="762" y="217" width="12.14" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="232" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+1.0%</text>
+<rect x="32" y="251" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="286" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1273.8 ms</text>
+<text x="32" y="286" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="286" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">562</text>
+<text x="490" y="286" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">1236.8 ms</text>
+<text x="601" y="286" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">1240.5 ms</text>
+<rect x="762" y="271" width="3.58" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="286" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+0.3%</text>
+<rect x="32" y="305" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="340" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">293.2 ms</text>
+<text x="32" y="340" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="340" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">91</text>
+<text x="490" y="340" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">269.8 ms</text>
+<text x="601" y="340" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">268.9 ms</text>
+<rect x="758.2817423540315" y="325" width="3.72" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="340" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.3%</text>
+<rect x="32" y="359" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="394" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">577.1 ms</text>
+<text x="32" y="394" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="394" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">477</text>
+<text x="490" y="394" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">555 ms</text>
+<text x="601" y="394" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">553.7 ms</text>
+<rect x="759.2360360360362" y="379" width="2.76" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="394" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.2%</text>
+<rect x="32" y="413" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="414" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="439" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">Shared workers   ·   Six slots, whole files</text>
+<rect x="762" y="452" width="1.00" height="216" rx="0" fill="#566274"/>
+<text x="380" y="486" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">489.4 ms</text>
+<text x="32" y="486" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="486" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">121</text>
+<text x="490" y="486" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">218.7 ms</text>
+<text x="601" y="486" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">220 ms</text>
+<rect x="762" y="471" width="7.01" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="486" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+0.6%</text>
+<rect x="32" y="505" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="540" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1277.9 ms</text>
+<text x="32" y="540" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="540" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">562</text>
+<text x="490" y="540" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">1327.2 ms</text>
+<text x="601" y="540" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">1332.8 ms</text>
+<rect x="762" y="525" width="4.93" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="540" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+0.4%</text>
+<rect x="32" y="559" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="594" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">289.3 ms</text>
+<text x="32" y="594" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="594" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">91</text>
+<text x="490" y="594" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">303.8 ms</text>
+<text x="601" y="594" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">287.9 ms</text>
+<rect x="700.2422646477946" y="579" width="61.76" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="594" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−5.2%</text>
+<rect x="32" y="613" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="648" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">573.8 ms</text>
+<text x="32" y="648" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="648" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">477</text>
+<text x="490" y="648" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">503.8 ms</text>
+<text x="601" y="648" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">508.5 ms</text>
+<rect x="762" y="633" width="11.13" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="648" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+0.9%</text>
+<rect x="32" y="667" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="668" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="693" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">Shared workers   ·   Fourteen slots, reviewed splits</text>
+<rect x="762" y="706" width="1.00" height="216" rx="0" fill="#566274"/>
+<text x="380" y="740" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">292.1 ms</text>
+<text x="32" y="740" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="740" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">121</text>
+<text x="490" y="740" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">238.3 ms</text>
+<text x="601" y="740" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">243.3 ms</text>
+<rect x="762" y="725" width="25.01" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="740" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+2.1%</text>
+<rect x="32" y="759" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="794" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1306 ms</text>
+<text x="32" y="794" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="794" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">562</text>
+<text x="490" y="794" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">557.6 ms</text>
+<text x="601" y="794" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">549.1 ms</text>
+<rect x="743.9063845050216" y="779" width="18.09" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="794" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−1.5%</text>
+<rect x="32" y="813" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="848" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">298.4 ms</text>
+<text x="32" y="848" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="848" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">91</text>
+<text x="490" y="848" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">182 ms</text>
+<text x="601" y="848" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">182.7 ms</text>
+<rect x="762" y="833" width="4.86" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="848" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+0.4%</text>
+<rect x="32" y="867" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="902" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">519.8 ms</text>
+<text x="32" y="902" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="902" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">477</text>
+<text x="490" y="902" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">240.7 ms</text>
+<text x="601" y="902" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">243.6 ms</text>
+<rect x="762" y="887" width="13.97" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="902" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+1.2%</text>
+<rect x="32" y="921" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="956" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">759e6a9 → 1cbddd5   ·   Node uses the same slot limit in each group. Fastify always runs whole files.</text>
+</g>
+</svg>

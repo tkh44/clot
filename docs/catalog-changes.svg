@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="816" viewBox="0 0 1000 816" role="img" aria-labelledby="title desc">
+<title id="title">Catalog  ·  Clot before and after</title><desc id="desc">Six files   /   Six slots   /   Medians in milliseconds   /   Lower is better</desc>
+<rect x="0" y="0" width="1000.00" height="816" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Catalog  ·  Clot before and after</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Six files   /   Six slots   /   Medians in milliseconds   /   Lower is better</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="144" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="600">Workload</text>
+<text x="278" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Tests</text>
+<text x="419" y="144" font-size="16" fill="#a6b6ff" text-anchor="end" font-weight="600">Before</text>
+<text x="536" y="144" font-size="16" fill="#f2f4f8" text-anchor="end" font-weight="600">After</text>
+<text x="707" y="144" font-size="16" fill="#a6afbf" text-anchor="middle" font-weight="600">Change in time</text>
+<rect x="32" y="159" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="160" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="185" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">ES modules   ·   Shared engine, external clock</text>
+<rect x="707" y="198" width="1.00" height="162" rx="0" fill="#566274"/>
+<text x="32" y="232" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">CLI run</text>
+<text x="278" y="232" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="232" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">68.9 ms</text>
+<text x="536" y="232" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">55.65 ms</text>
+<rect x="547.3846153846154" y="217" width="159.62" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="232" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−19.2%</text>
+<rect x="32" y="251" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="286" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Dependency edit</text>
+<text x="278" y="286" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="286" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">18.3 ms</text>
+<text x="536" y="286" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">18.25 ms</text>
+<rect x="704.7322404371586" y="271" width="2.27" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="286" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.3%</text>
+<rect x="32" y="305" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="340" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Test file edit</text>
+<text x="278" y="340" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">12</text>
+<text x="419" y="340" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">14.55 ms</text>
+<text x="536" y="340" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">14.5 ms</text>
+<rect x="704.1477663230239" y="325" width="2.85" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="340" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.3%</text>
+<rect x="32" y="359" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="360" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="385" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">CommonJS   ·   First round, internal clock</text>
+<rect x="707" y="398" width="1.00" height="162" rx="0" fill="#566274"/>
+<text x="32" y="432" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">fresh</text>
+<text x="278" y="432" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="432" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">42 ms</text>
+<text x="536" y="432" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">44 ms</text>
+<rect x="707" y="417" width="39.52" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="432" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+4.8%</text>
+<rect x="32" y="451" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="486" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">pool</text>
+<text x="278" y="486" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="486" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">45 ms</text>
+<text x="536" y="486" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">45 ms</text>
+<rect x="707" y="471" width="0.00" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="486" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">0.0%</text>
+<rect x="32" y="505" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="540" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">embedded</text>
+<text x="278" y="540" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="540" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">84 ms</text>
+<text x="536" y="540" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">82 ms</text>
+<rect x="687.2380952380952" y="525" width="19.76" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="540" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−2.4%</text>
+<rect x="32" y="559" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="32" y="560" width="936.00" height="38" rx="3" fill="#1d242e"/>
+<text x="46" y="585" font-size="16" fill="#f2f4f8" text-anchor="start" font-weight="600">CommonJS   ·   Warm round, internal clock</text>
+<rect x="707" y="598" width="1.00" height="162" rx="0" fill="#566274"/>
+<text x="32" y="632" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">fresh</text>
+<text x="278" y="632" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="632" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">43 ms</text>
+<text x="536" y="632" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">43 ms</text>
+<rect x="707" y="617" width="0.00" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="632" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">0.0%</text>
+<rect x="32" y="651" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="686" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">pool</text>
+<text x="278" y="686" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="686" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">9.5 ms</text>
+<text x="536" y="686" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">10 ms</text>
+<rect x="707" y="671" width="43.68" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="686" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+5.3%</text>
+<rect x="32" y="705" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="740" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">embedded</text>
+<text x="278" y="740" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">72</text>
+<text x="419" y="740" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">10 ms</text>
+<text x="536" y="740" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">10 ms</text>
+<rect x="707" y="725" width="0.00" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="740" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">0.0%</text>
+<rect x="32" y="759" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="794" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">759e6a9 → 1cbddd5   ·   Internal times have millisecond resolution. Small differences may reflect rounding.</text>
+</g>
+</svg>

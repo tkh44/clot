@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="648" viewBox="0 0 1000 648" role="img" aria-labelledby="title desc">
+<title id="title">Clot shared  ·  CLI wall time</title><desc id="desc">8,073 tests in 433 files   /   Six slots   /   Medians in milliseconds   /   Lower is better</desc>
+<rect x="0" y="0" width="1000.00" height="648" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Clot shared  ·  CLI wall time</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">8,073 tests in 433 files   /   Six slots   /   Medians in milliseconds   /   Lower is better</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="144" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="600">Workload</text>
+<text x="278" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Tests</text>
+<text x="490" y="144" font-size="16" fill="#a6b6ff" text-anchor="end" font-weight="600">Before</text>
+<text x="601" y="144" font-size="16" fill="#f2f4f8" text-anchor="end" font-weight="600">After</text>
+<text x="762" y="144" font-size="16" fill="#a6afbf" text-anchor="middle" font-weight="600">Change in time</text>
+<rect x="32" y="159" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="144" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="600">Node</text>
+<rect x="762" y="160" width="1.00" height="432" rx="0" fill="#566274"/>
+<text x="380" y="194" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">3063.8 ms</text>
+<text x="32" y="194" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">markdown-it</text>
+<text x="278" y="194" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">997</text>
+<text x="490" y="194" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">3038.6 ms</text>
+<text x="601" y="194" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">3026.3 ms</text>
+<rect x="759.6020206674126" y="179" width="2.40" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="194" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.4%</text>
+<rect x="32" y="213" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="248" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1941 ms</text>
+<text x="32" y="248" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">fast-json-stringify</text>
+<text x="278" y="248" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">856</text>
+<text x="490" y="248" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">1583.5 ms</text>
+<text x="601" y="248" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">1316 ms</text>
+<rect x="662.3283968549686" y="233" width="99.67" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="248" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−16.9%</text>
+<rect x="32" y="267" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="302" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">3015.5 ms</text>
+<text x="32" y="302" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">GraphQL.js</text>
+<text x="278" y="302" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">3,539</text>
+<text x="490" y="302" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">1193.9 ms</text>
+<text x="601" y="302" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">1188 ms</text>
+<rect x="759.0843454225646" y="287" width="2.92" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="302" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.5%</text>
+<rect x="32" y="321" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="356" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">895.8 ms</text>
+<text x="32" y="356" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Commander.js</text>
+<text x="278" y="356" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1,430</text>
+<text x="490" y="356" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">721.7 ms</text>
+<text x="601" y="356" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">653.4 ms</text>
+<rect x="706.122904253845" y="341" width="55.88" height="16" rx="3" fill="#65ddbc"/>
+<text x="966" y="356" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">−9.5%</text>
+<rect x="32" y="375" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="410" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">1272.6 ms</text>
+<text x="32" y="410" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Marked</text>
+<text x="278" y="410" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">562</text>
+<text x="490" y="410" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">535.8 ms</text>
+<text x="601" y="410" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">541.5 ms</text>
+<rect x="762" y="395" width="6.28" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="410" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">+1.1%</text>
+<rect x="32" y="429" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="464" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">576.2 ms</text>
+<text x="32" y="464" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Pino</text>
+<text x="278" y="464" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">477</text>
+<text x="490" y="464" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">335.3 ms</text>
+<text x="601" y="464" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">332.2 ms</text>
+<rect x="756.6323639075317" y="449" width="5.37" height="16" rx="3" fill="#a6afbf"/>
+<text x="966" y="464" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">−0.9%</text>
+<rect x="32" y="483" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="518" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">294.4 ms</text>
+<text x="32" y="518" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Nano ID</text>
+<text x="278" y="518" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">91</text>
+<text x="490" y="518" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">206.4 ms</text>
+<text x="601" y="518" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">214.3 ms</text>
+<rect x="762" y="503" width="22.44" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="518" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+3.8%</text>
+<rect x="32" y="537" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="380" y="572" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">480.9 ms</text>
+<text x="32" y="572" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="600">Fastify</text>
+<text x="278" y="572" font-size="16" fill="#a6afbf" text-anchor="end" font-weight="400">121</text>
+<text x="490" y="572" font-size="17" fill="#a6b6ff" text-anchor="end" font-weight="400">205.5 ms</text>
+<text x="601" y="572" font-size="17" fill="#f2f4f8" text-anchor="end" font-weight="600">211.2 ms</text>
+<rect x="762" y="557" width="16.36" height="16" rx="3" fill="#ff827f"/>
+<text x="966" y="572" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">+2.8%</text>
+<rect x="32" y="591" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="32" y="626" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">759e6a9 → 1cbddd5   ·   Three suites use split plans. Both GraphQL.js builds use the same discovery patch.</text>
+</g>
+</svg>
