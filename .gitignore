@@ -1,0 +1,11 @@
+/clot
+/native/embed.node
+/profiles/
+*.cpuprofile
+*.log
+*.jsonl
+node_modules/
+.env
+.env.*
+core
+core.*

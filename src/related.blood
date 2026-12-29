@@ -1,0 +1,40 @@
+namespace clot
+
+priv struct Module {
+    name: str,
+    source: str,
+}
+
+// A basename can match multiple modules. Include all such matches instead
+// of resolving import paths or assuming a particular package layout.
+priv fn dependents(files: Vec<Module>, target: str) -> Set<str> {
+    let seen: Set<str> = Set.new()
+    let queue: Vec<str> = [std.path.file_name(target) ?? target.clone()]
+    let i: u64 = 0
+    while i < queue.len() {
+        let name = queue[i].clone()
+        for file in files {
+            if seen.contains(file.name) { continue }
+            let base = std.path.file_name(file.name) ?? file.name.clone()
+            if base == name || file.source.contains(name) {
+                let _ = seen.insert(file.name.clone())
+                queue.push(move base)
+            }
+        }
+        i += 1
+    }
+    move seen
+}
+
+priv fn related(root: str, paths: Vec<str>, target: str) -> Set<str> needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed } {
+    if target.is_empty() { return Set.new() }
+    let files: Vec<Module> = []
+    for path in paths {
+        if javascript(path) {
+            let source = std.sys.Fs.read_text(std.path.join(root, path))?
+            files.push(Module { name: path.clone(), source: move source })
+        }
+    }
+    dependents(files, target)
+}

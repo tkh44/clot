@@ -1,0 +1,189 @@
+namespace clot
+
+@derive(std.Json)
+priv struct ResultRow {
+    label: str,
+    offset_us: u64 = 0,
+    lane: str = "fresh",
+    cpu_file: str = "",
+    ms: u64,
+    passed: bool,
+    tests: u64,
+    skipped: u64,
+    status: str,
+    stdout: str,
+    stderr: str,
+}
+
+@derive(std.Json)
+priv struct Report {
+    ms: u64 = 0,
+    start_us: u64 = 0,
+    unix_us: u64 = 0,
+    sequence: u64 = 1,
+    slots: u64 = 0,
+    jobs: u64 = 0,
+    failed: u64 = 0,
+    empty: bool = false,
+    tests: u64 = 0,
+    skipped: u64 = 0,
+    rows: Vec<ResultRow>,
+    engine: str = "fresh",
+    persistent_jobs: u64 = 0,
+    round: u64 = 1,
+}
+
+priv fn count(text: str, prefix: str) -> Option<u64> {
+    let answer: Option<u64> = .None
+    for line in text.lines() {
+        if line.starts_with(prefix) {
+            answer = (try std.num.parse_u64(line[prefix.len()..line.len()])).ok()
+        }
+    }
+    move answer
+}
+
+priv fn samples(o: Options, label: str) -> bool {
+    o.cpu.any { pattern => pattern == "*" || label.contains(pattern) }
+}
+
+priv fn cpu_file(o: Options, job: Job, sequence: u64, kind: str, index: u64) -> str {
+    if !samples(o, job.label) { return "" }
+    "r$sequence-$kind-$index.cpuprofile"
+}
+
+priv fn batch(o: Options, jobs: Vec<Job>, width: u64, kind: str, mut report: Report)
+    needs { std.sys.Process, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    if jobs.is_empty() { return }
+    let cmds: Vec<std.sys.Command> = []
+    let ends: Vec<u64> = []
+    for i in 0..jobs.len() {
+        let job = jobs[i]
+        ends.push(0)
+        let cmd = std.sys.command("node")
+        std.sys.in_dir(mut cmd, o.root)
+        // Bound background compilation fan-out in wide process queues.
+        if kind == "fresh" && width >= 8 { std.sys.arg(mut cmd, "--v8-pool-size=1") }
+        let cpu = cpu_file(o, job, report.sequence, kind, i)
+        if !cpu.is_empty() {
+            std.sys.arg(mut cmd, "--cpu-prof")
+            std.sys.arg(mut cmd, "--cpu-prof-dir=${o.profile}")
+            std.sys.arg(mut cmd, "--cpu-prof-name=$cpu")
+        }
+        for arg in job.args { std.sys.arg(mut cmd, arg) }
+        cmds.push(move cmd)
+    }
+    let results: Vec<std.sys.Output> = []
+    let progress = std.sys.batch_progress()
+    let err = std.sys.run_batch_each(cmds, width, mut results, mut progress) { p, r =>
+        ends[p.last_index] = std.sys.Clock.now() / 1000
+        if !o.json && !(r.status is .Code { code: 0 }) {
+            std.sys.Stdio.eprintln("FAIL  ${jobs[p.last_index].label}  ${r.status}\n${r.stdout}${r.stderr}")
+        } else if !o.json && p.total >= 20 && p.completed % 25 == 0 {
+            std.sys.Stdio.eprintln("  ${p.completed}/${p.total} complete  ·  ${p.failed} failed")
+        }
+        true
+    }
+    if err is .Some(e) { fail e }
+    for i in 0..jobs.len() {
+        let label = jobs[i].label.clone()
+        let r = results[i]
+        let n: Option<u64> = count(r.stdout, "# tests ")
+        let skipped = count(r.stdout, "# skipped ") ?? 0
+        let ok = r.status is .Code { code: 0 } && n.is_some()
+        let tests = n ?? 0
+        if !ok { report.failed += 1 }
+        if !o.json && r.status is .Code { code: 0 } && (!ok || o.verbose) {
+            std.sys.Stdio.eprintln("$label  ${r.status}  ${r.elapsed_ms} ms\n${r.stdout}${r.stderr}")
+        }
+        report.tests += tests
+        report.skipped += skipped
+        report.rows.push(ResultRow {
+            lane: kind.clone(), cpu_file: cpu_file(o, jobs[i], report.sequence, kind, i),
+            offset_us: ends[i] - std.num.min(ends[i], report.start_us + r.elapsed_ms * 1000),
+            label: move label, ms: r.elapsed_ms, passed: ok, tests, skipped, status: "${r.status}",
+            stdout: r.stdout.clone(), stderr: r.stderr.clone(),
+        })
+    }
+}
+
+// Longest processing time first on reruns. Learn only within this invocation.
+// Apply after resident assignment so reordering never moves a test to a
+// different isolate, and never mix exclusive checks with the parallel queue.
+priv fn prioritize(mut jobs: Vec<Job>, history: Map<str, u64>) {
+    if history.is_empty() { return }
+    for i in 0..jobs.len() {
+        let estimate = history.get(jobs[i].label) ?? jobs[i].priority
+        jobs[i].priority = estimate
+    }
+    jobs.sort_by { a, b => Ord.cmp(b.priority, a.priority) }
+}
+
+priv fn remember(report: Report, mut history: Map<str, u64>) {
+    if report.failed != 0 { return }
+    for row in report.rows {
+        if row.lane == "fresh" {
+            let _ = history.put(row.label.clone(), row.ms)
+        }
+    }
+}
+
+priv fn execute(o: Options, round: u64, mut history: Map<str, u64>) -> u8 needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    let start = std.sys.Clock.now()
+    let jobs: Vec<Job> = []
+    let solo: Vec<Job> = []
+    plan(o, sources(o)?, mut jobs, mut solo)?
+    let total = jobs.len() + solo.len()
+    if total == 0 {
+        std.sys.Stdio.eprintln("No matching files")
+        return 2
+    }
+    if o.action == "list" {
+        print_plan(jobs, solo, o.json)?
+        return 0
+    }
+    if !o.json { std.sys.Stdio.eprintln("Clot  ·  $total jobs  ·  ${o.jobs} slots  ·  fresh") }
+    let report = Report { rows: [], jobs: total, round, sequence: round, slots: o.jobs, start_us: start / 1000 }
+    prioritize(mut jobs, history)
+    batch(o, jobs, o.jobs, "fresh", mut report)?
+    batch(o, solo, 1, "exclusive", mut report)?
+    remember(report, mut history)
+    finish(o, move report, start)?
+}
+
+priv fn finish(o: Options, move report: Report, start: u64) -> u8
+    needs { std.sys.Clock, std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let total = report.jobs
+    report.ms = (std.sys.Clock.now() - start) / 1_000_000
+    let wall = std.sys.Clock.wall().ns.to_u64() / 1000
+    report.unix_us = wall - std.num.min(wall, (std.sys.Clock.now() - start) / 1000)
+    report.empty = report.tests == 0
+    report.rows.sort_by { a, b => Ord.cmp(b.ms, a.ms) }
+    if o.json { std.sys.Stdio.write_out("${std.json.encode(report)}\n")? }
+    else {
+        for i in 0..std.num.min(6, total) {
+            std.sys.Stdio.eprintln("  ${report.rows[i].ms} ms  ${report.rows[i].label}")
+        }
+        let verdict = if report.failed > 0 { "FAIL" } else if report.empty { "EMPTY" } else { "PASS" }
+        let cases = if report.tests > 0 { "  ·  ${report.tests} Node tests (${report.skipped} skipped)" } else { "" }
+        std.sys.Stdio.eprintln("$verdict  ${report.ms} ms  ·  ${report.failed}/$total failed jobs$cases")
+    }
+    if !o.profile.is_empty() {
+        if !o.cpu.is_empty() && !(report.rows.any { row => !row.cpu_file.is_empty() }) {
+            std.sys.Stdio.eprintln("No job matched --cpu. Timeline only.")
+        }
+        // Logs belong to --json. Never forward them to trace files.
+        for i in 0..report.rows.len() {
+            report.rows[i].stdout = ""
+            report.rows[i].stderr = ""
+        }
+        std.sys.write_text(std.path.join(o.profile, "round-${report.sequence}.json"), std.json.encode(report))?
+    }
+    if report.failed > 0 { return 1 }
+    if report.empty {
+        std.sys.Stdio.eprintln("No matching tests")
+        return 2
+    }
+    0
+}

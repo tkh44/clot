@@ -1,0 +1,143 @@
+namespace clot
+
+// Match one path segment. A mismatch retries only the most recent star,
+// keeping the cost bounded even for patterns with many wildcards.
+priv fn segment_matches(pattern: str, name: str) -> bool {
+    let p: u64 = 0
+    let n: u64 = 0
+    let resume: u64 = 0
+    let retry: u64 = 0
+    while n < name.len() {
+        if p < pattern.len() && pattern.byte(p) == 42 {
+            p += 1
+            resume = p
+            retry = n
+        } else if p < pattern.len() && pattern.byte(p) == name.byte(n) {
+            p += 1
+            n += 1
+        } else if resume != 0 {
+            retry += 1
+            n = retry
+            p = resume
+        } else { return false }
+    }
+    while p < pattern.len() && pattern.byte(p) == 42 { p += 1 }
+    p == pattern.len()
+}
+
+// A standalone ** consumes zero or more complete path segments.
+// reachable[i] means the pattern so far matches the first i segments.
+priv fn glob_matches(pattern: str, path: str) -> bool {
+    let names = path.split("/")
+    let reachable: Vec<bool> = [true]
+    for _ in names { reachable.push(false) }
+    for part in pattern.split("/") {
+        if part == "**" {
+            for i in 0..names.len() {
+                if reachable[i] { reachable[i + 1] = true }
+            }
+        } else {
+            let i = names.len()
+            while i > 0 {
+                i -= 1
+                reachable[i + 1] = reachable[i] && segment_matches(part, names[i])
+            }
+            reachable[0] = false
+        }
+    }
+    reachable[names.len()]
+}
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields: true)
+priv struct Rules {
+    include: Vec<str> = [],
+    exclude: Vec<str> = [],
+    first: Vec<str> = [],
+    exclusive: Vec<str> = [],
+    fresh: Vec<str> = [],
+}
+
+priv fn rules_for(o: Options) -> Rules needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let file = std.path.join(o.root, "clot.json")
+    let rules = Rules {}
+    if std.sys.Fs.exists(file)? {
+        let config = std.sys.Fs.read_text(file)?
+        rules = std.json.decode<Rules>(config) catch {
+            std.json.Bad { .. } => fail std.sys.io(.Invalid, "$file (invalid Clot configuration)"),
+        }
+        if rules.include.contains("") || rules.exclude.contains("") || rules.first.contains("") ||
+            rules.exclusive.contains("") || rules.fresh.contains("") {
+            fail std.sys.io(.Invalid, "$file (empty pattern)")
+        }
+    }
+    if !o.rules.include.is_empty() { rules.include = o.rules.include.clone() }
+    for s in o.rules.exclude { rules.exclude.push(s.clone()) }
+    for s in o.rules.first { rules.first.push(s.clone()) }
+    for s in o.rules.exclusive { rules.exclusive.push(s.clone()) }
+    for s in o.rules.fresh { rules.fresh.push(s.clone()) }
+    move rules
+}
+
+priv fn selected_file(rules: Rules, path: str) -> bool {
+    if !javascript(path) { return false }
+    if (rules.exclude.any { pat => glob_matches(pat, path) }) { return false }
+    if rules.include.is_empty() { return test_file(path) }
+    rules.include.any { pat => glob_matches(pat, path) }
+}
+
+priv fn javascript(path: str) -> bool {
+    path.ends_with(".js") || path.ends_with(".cjs") || path.ends_with(".mjs")
+}
+
+priv fn test_file(path: str) -> bool {
+    path.ends_with(".test.cjs") || path.ends_with(".test.js") || path.ends_with(".test.mjs") ||
+        path.ends_with(".spec.cjs") || path.ends_with(".spec.js") || path.ends_with(".spec.mjs")
+}
+
+// Use the same tree for discovery, dependency invalidation and watch.
+// Never follow symlinks or observe files produced by the active profiler.
+priv fn sources(o: Options) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let paths: Vec<str> = []
+    let dirs: Vec<str> = [""]
+    let ignored: Vec<str> = ["node_modules", "dist", "build", "coverage", "profiles"]
+    let i: u64 = 0
+    while i < dirs.len() {
+        let dir = dirs[i].clone()
+        i += 1
+        for entry in std.sys.Fs.list(std.path.join(o.root, dir))? {
+            if entry.name.starts_with(".") { continue }
+            let path = std.path.join(dir, entry.name)
+            if entry.kind is .Dir && !ignored.contains(entry.name) && std.path.join(o.root, path) != o.profile {
+                dirs.push(path.clone())
+            }
+            if entry.kind is .File && (javascript(path) || path.ends_with(".json") ||
+                path.ends_with(".ts") || path.ends_with(".mts") || path.ends_with(".cts")) {
+                paths.push(path.clone())
+            }
+        }
+    }
+    paths.sort()
+    move paths
+}
+
+// Gather dependency and full-tree fingerprints in the same walk. A test
+// edit reloads its entry point. Other changes require replacing the pool.
+priv struct Snapshot {
+    files: Vec<str>,
+    all: str,
+    dependencies: str,
+}
+
+priv fn snapshot(o: Options) -> Snapshot needs { std.sys.Fs } fails { std.sys.IoError } {
+    let paths = sources(o)?
+    let stamps: Vec<str> = []
+    let deps: Vec<str> = []
+    for path in paths {
+        let stat = std.sys.Fs.lstat(std.path.join(o.root, path))?
+        let stamp = "$path ${stat.changed.ns} ${stat.len}"
+        if !test_file(path) { deps.push(stamp.clone()) }
+        stamps.push(move stamp)
+    }
+    Snapshot { files: move paths, all: std.text.join(stamps, "\n"), dependencies: std.text.join(deps, "\n") }
+}

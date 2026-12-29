@@ -1,0 +1,99 @@
+namespace clot
+
+test "path and case filters combine with scheduling hints" {
+    let .Some(o) = parse(["watch", "codec", "-t", "a .* b", "-j", "4", "--first", "one", "--first", "two"], 32) else { assert false; return }
+    assert o.action == "watch" && o.filter == "codec"
+    assert o.pattern == "a .* b" && o.jobs == 4 && o.rules.first.len() == 2
+}
+
+test "bounds on worker counts and missing arguments" {
+    assert parse(["-j", "0"], 4) is .None
+    assert parse(["-j", "999"], 4) is .None
+    assert parse(["--root"], 4) is .None
+    assert parse(["--typo"], 4) is .None
+    let .Some(o) = parse([], 1) else { assert false; return }
+    assert o.jobs == 1 && o.engine == "fresh"
+}
+
+test "read last TAP totals and reject missing summaries" {
+    assert count("# tests 30\n# tests 2\n# skipped 1", "# tests ") is .Some(2)
+    assert count("# tests 30\n# skipped 1", "# skipped ") is .Some(1)
+    assert count("no TAP", "# tests ") is .None
+    assert count("# tests nonsense", "# tests ") is .None
+}
+
+test "related follows transitive literal filenames through import cycles" {
+    let files: Vec<Module> = [
+        Module { name: "a.test.cjs", source: "require('./b.js')" },
+        Module { name: "b.js", source: "from './c.js?query'" },
+        Module { name: "c.js", source: "require('./b.js')" },
+        Module { name: "d.test.cjs", source: "require('./e.js')" },
+    ]
+    let found = dependents(files, "c.js")
+    assert found.len() == 3 && found.contains("a.test.cjs") && !found.contains("d.test.cjs")
+}
+
+test "discovery supports both naming conventions and module systems" {
+    assert test_file("a.test.cjs") && test_file("dir/b.spec.mjs")
+    assert test_file("a.test.js") && test_file("b.spec.js")
+    assert !test_file("example.js") && !test_file("a.test.js.bak")
+}
+
+test "persistent engines require valid options" {
+    assert parse(["--engine", "other"], 32) is .None
+    assert parse(["watch", "--repeat", "2"], 32) is .None
+    assert parse(["--repeat", "0"], 32) is .None
+    assert parse(["--timeout-ms", "0"], 32) is .None
+    let .Some(o) = parse(["--engine", "pool", "--repeat", "5"], 32) else {
+        assert false
+        return
+    }
+    assert o.jobs == 16 && o.repeat == 5 && o.engine == "pool"
+}
+
+test "the mixed plan always leaves slots for the fresh queue" {
+    let .Some(o) = parse(["--engine", "embedded", "-j", "2"], 32) else { assert false; return }
+    let jobs: Vec<Job> = []
+    let cold: Vec<Job> = []
+    jobs.push(node_test("a.test.cjs", "", 0))
+    jobs.push(node_test("b.test.cjs", "", 0))
+    jobs.push(node_test("c.test.mjs", "", 0))
+    let warm = dispatch(o, move jobs, mut cold)
+    assert warm.len() == 1 && cold.len() == 2
+    assert warm[0].file == "a.test.cjs"
+    assert cold[1].label == "c.test.mjs"
+}
+
+test "sampling requires a run directory and can target multiple labels" {
+    assert parse(["--cpu", "*"], 16) is .None
+    assert parse(["watch", "--profile", "out"], 16) is .None
+    assert parse(["--resident", "17"], 16) is .None
+    let .Some(o) = parse(["--profile", "out", "--cpu", "parser", "--cpu", "codec"], 16) else {
+        assert false
+        return
+    }
+    assert samples(o, "src/parser") && samples(o, "lib/codec")
+    assert !samples(o, "other")
+}
+
+test "learned schedule frontloads slow jobs without changing the test plan" {
+    let jobs: Vec<Job> = []
+    jobs.push(node_test("short", "one", 100))
+    jobs.push(node_test("long", "two", 10))
+    let history: Map<str, u64> = Map.new()
+    let _ = history.put("short", 7)
+    let _ = history.put("long", 1200)
+    prioritize(mut jobs, history)
+    assert jobs.len() == 2 && jobs[0].label == "long" && jobs[1].label == "short"
+    assert jobs[0].args.contains("--test-name-pattern=two")
+}
+
+test "globs match root and nested files without crossing separators with a single star" {
+    assert glob_matches("**/*.test.js", "root.test.js")
+    assert glob_matches("pkg/**/test/*.js", "pkg/one/two/test/α.js")
+    assert glob_matches("**/test/**/*.js", "test/case.js")
+    assert glob_matches("a*b*c", "axbybc")
+    assert !glob_matches("a*b*c", "axbyb")
+    assert !glob_matches("test/*.js", "test/unit/file.js")
+    assert !glob_matches("**/foo/*", "sub/foo")
+}

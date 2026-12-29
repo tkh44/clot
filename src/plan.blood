@@ -1,0 +1,51 @@
+namespace clot
+
+priv struct Job {
+    label: str,
+    args: Vec<str>,
+    priority: u64 = 0,
+    fresh: bool = false,
+    pattern: str = "",
+}
+
+priv fn node_test(path: str, pattern: str, priority: u64) -> Job {
+    // Each fresh job already owns a process. Avoid a second fork inside it.
+    let args: Vec<str> = ["--test", "--test-isolation=none", "--test-reporter=tap"]
+    if !pattern.is_empty() { args.push("--test-name-pattern=$pattern") }
+    args.push("./$path")
+    Job { label: path.clone(), args: move args, priority, pattern: pattern.clone() }
+}
+
+priv fn plan(o: Options, paths: Vec<str>, mut jobs: Vec<Job>, mut solo: Vec<Job>)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let rules = rules_for(o)?
+    let selected = related(o.root, paths, o.related)?
+    for path in paths {
+        if !path.contains(o.filter) || !selected_file(rules, path) { continue }
+        if !o.related.is_empty() && !selected.contains(path) { continue }
+        let priority: u64 = if (rules.first.any { s => path.contains(s) }) { 1 } else { 0 }
+        let job = node_test(path, o.pattern, priority)
+        job.fresh = rules.fresh.any { s => path.contains(s) }
+        if (rules.exclusive.any { s => path.contains(s) }) { solo.push(move job) }
+        else { jobs.push(move job) }
+    }
+    jobs.sort_by { a, b => Ord.cmp(b.priority, a.priority) }
+}
+
+@derive(std.Json)
+priv struct FileList {
+    parallel: Vec<str> = [],
+    exclusive: Vec<str> = [],
+}
+
+priv fn print_plan(jobs: Vec<Job>, solo: Vec<Job>, json: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if json {
+        let files = FileList {}
+        for job in jobs { files.parallel.push(job.label.clone()) }
+        for job in solo { files.exclusive.push(job.label.clone()) }
+        std.sys.Stdio.write_out("${std.json.encode(files)}\n")?
+    } else {
+        for job in jobs { std.sys.Stdio.write_out("${job.label}\n")? }
+        for job in solo { std.sys.Stdio.write_out("${job.label} (exclusive)\n")? }
+    }
+}
