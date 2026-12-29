@@ -162,3 +162,26 @@ test('watch discovers new files and reloads rules', { timeout: 10000 }, async (t
     [1, 1, 1],
   ]);
 });
+
+test('forked helpers run as ordinary scripts without inherited test flags', (t) => {
+  const { write, run } = fixture(t);
+  write('helper.cjs', "process.stdout.write('plain output')");
+  write('fork.test.cjs', `
+    const { test } = require('node:test');
+    const { fork } = require('node:child_process');
+    const { once } = require('node:events');
+    const assert = require('node:assert/strict');
+    test('forks', async () => {
+      const child = fork(require.resolve('./helper.cjs'), { silent: true });
+      let output = '';
+      child.stdout.on('data', chunk => { output += chunk; });
+      const [code] = await once(child, 'close');
+      assert.equal(code, 0);
+      assert.equal(output, 'plain output');
+    });
+    test('filtered', () => assert.fail());
+  `);
+  const result = run('fork.test', '-t', '^forks$', '--json');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(JSON.parse(result.stdout).tests, 1);
+});

@@ -11,6 +11,10 @@ priv struct Job {
 priv fn node_test(path: str, pattern: str, priority: u64) -> Job {
     // Each fresh job already owns a process. Avoid a second fork inside it.
     let args: Vec<str> = ["--test", "--test-isolation=none", "--test-reporter=tap"]
+    // Child processes spawned with fork() inherit process.execArgv. All
+    // command-line flags here are Clot's. Clear them after Node parses them
+    // so helpers don't run in test mode or overwrite the parent CPU profile.
+    args.push("--import=data:text/javascript,process.execArgv.length=0")
     if !pattern.is_empty() { args.push("--test-name-pattern=$pattern") }
     args.push("./$path")
     Job { label: path.clone(), args: move args, priority, pattern: pattern.clone() }
