@@ -19,18 +19,17 @@ struct Slot {
   std::condition_variable changed;
   std::thread thread;
   node::Environment* env = nullptr;
-  bool stop = false, pending = false, ready = false, dead = false;
+  bool stop = false, waiting = false, pending = false, ready = false, dead = false;
   std::string input, output;
 
   void request_stop() {
-    node::Environment* active = nullptr;
-    {
-      std::lock_guard lock(mutex);
-      stop = true;
-      active = env;
-      changed.notify_one();
-    }
-    if (active != nullptr) node::Stop(active);
+    std::lock_guard lock(mutex);
+    if (stop) return;
+    stop = true;
+    // Let idle isolates stop themselves. Only interrupt a running test from
+    // the host, while the lock prevents the environment from being freed.
+    if (env && !waiting) node::Stop(env);
+    changed.notify_one();
   }
 
   // Called on the child isolate. Block only between completed test trees.
@@ -46,8 +45,13 @@ struct Slot {
         self->changed.notify_one();
       }
     }
+    self->waiting = true;
     self->changed.wait(lock, [&] { return self->pending || self->stop; });
-    if (self->stop) return;
+    self->waiting = false;
+    if (self->stop) {
+      node::Stop(self->env);
+      return;
+    }
     self->pending = false;
     v8::Local<v8::String> next_input;
     if (!v8::String::NewFromUtf8(isolate, self->input.data(), v8::NewStringType::kNormal,
@@ -95,11 +99,11 @@ struct Slot {
         if (!loaded.IsEmpty()) (void)node::SpinEventLoop(active_env).FromMaybe(1);
       }
     }
-    node::Stop(active_env);
     {
       std::lock_guard lock(mutex);
       env = nullptr;
     }
+    node::Stop(active_env);
   }
 
   ~Slot() {

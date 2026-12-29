@@ -14,7 +14,11 @@ let shuttingDown = false;
 
 function writeFrame(payload) {
   const line = ipcToken ? `\n${ipcToken} ${payload}\n` : `${payload}\n`;
-  fs.writeSync(1, line);
+  // A single writeSync can send only a prefix to a nonblocking pipe.
+  // Wait for the stream to flush the entire frame, including the newline.
+  return new Promise((resolve, reject) => {
+    process.stdout.write(line, (err) => err ? reject(err) : resolve());
+  });
 }
 
 function terminateNow(code = 0) {
@@ -137,7 +141,7 @@ function watchTree(files) {
     }
     wake = undefined;
     dirty = false;
-    if (!process.stdin.readableEnded) writeFrame('W');
+    if (!process.stdin.readableEnded) await writeFrame('W');
   };
 }
 
@@ -175,9 +179,9 @@ async function main() {
       } finally {
         inRound = false;
       }
-      writeFrame(JSON.stringify(rows.map((row, i) => ({ lane: i, ...row }))));
+      await writeFrame(JSON.stringify(rows.map((row, i) => ({ lane: i, ...row }))));
     }
-    // Clean stdin EOF after all framed rounds flushed synchronously via writeSync.
+    // Clean stdin EOF after all framed rounds have flushed.
     // Skipping async worker.terminate() avoids ~3-4 ms of idle teardown latency.
     if (!embedded) process.exit(0);
   } finally {

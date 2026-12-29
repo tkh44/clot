@@ -561,3 +561,19 @@ test('bench/run.cjs --profile <existing> exits 2 cleanly and preserves existing 
   assert.doesNotMatch(res.stderr, /Error: Command failed/);
   assert.equal(existsSync(join(existingDir, 'sentinel.txt')), true);
 });
+
+test('shared flushes a result larger than the stdout pipe before accepting another round', (t) => {
+  const { write, run } = makeFixture(t, 'clot-large-frame-');
+  write('large.test.cjs', `
+    require('node:test')('large output', () => {
+      process.stderr.write('x'.repeat(300000) + ' end');
+    });
+  `);
+  const res = run('--engine', 'shared', '--json', '--repeat', '2', '--timeout-ms', '3000');
+  assert.equal(res.status, 0, res.stderr);
+  const reports = res.stdout.trim().split('\n').map(JSON.parse);
+  assert.equal(reports.length, 2);
+  for (const report of reports) {
+    assert.equal(report.rows[0].stderr, 'x'.repeat(300000) + ' end');
+  }
+});
