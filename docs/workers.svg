@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="350" viewBox="0 0 1000 350" role="img" aria-labelledby="title desc">
+<title id="title">Worker reuse on the catalog benchmark</title><desc id="desc">72 tests · 6 slots · 9 trials of 11 rounds · Same time scale in both columns</desc>
+<rect x="0" y="0" width="1000.00" height="350" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Worker reuse on the catalog benchmark</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">72 tests · 6 slots · 9 trials of 11 rounds · Same time scale in both columns</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<text x="240" y="146" font-size="18" fill="#ff827f" text-anchor="start" font-weight="600">First round</text>
+<text x="628" y="146" font-size="18" fill="#65ddbc" text-anchor="start" font-weight="600">Reruns</text>
+<rect x="603" y="130" width="1.00" height="199" rx="0" fill="#323a45"/>
+<text x="32" y="191" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Fresh processes</text>
+<rect x="240" y="176" width="136.57" height="18" rx="3" fill="#ff827f"/>
+<text x="386.5656565656566" y="191" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">52 ms</text>
+<rect x="628" y="176" width="136.57" height="18" rx="3" fill="#65ddbc"/>
+<text x="774.5656565656566" y="191" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">52 ms</text>
+<text x="32" y="250" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Node threads</text>
+<rect x="240" y="235" width="147.07" height="18" rx="3" fill="#ff827f"/>
+<text x="397.07070707070704" y="250" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">56 ms</text>
+<rect x="628" y="235" width="28.89" height="18" rx="3" fill="#65ddbc"/>
+<text x="666.8888888888889" y="250" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">11 ms</text>
+<text x="32" y="309" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Embedded V8</text>
+<rect x="240" y="294" width="260.00" height="18" rx="3" fill="#ff827f"/>
+<text x="510" y="309" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">99 ms</text>
+<rect x="628" y="294" width="30.20" height="18" rx="3" fill="#65ddbc"/>
+<text x="668.2020202020202" y="309" font-size="17" fill="#f2f4f8" text-anchor="start" font-weight="600">11.5 ms</text>
+</g>
+</svg>

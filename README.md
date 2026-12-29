@@ -4,20 +4,26 @@
 
 Clot is a native test runner written in [Blood](https://github.com/anomalyco/blood) for projects that use [`node:test`](https://nodejs.org/api/test.html). Keep your existing tests and assertions. Clot discovers files, schedules them across a bounded set of workers, and can turn a run into an offline timeline and CPU flame graph.
 
+[Quick start](#try-it) · [Benchmarks](BENCHMARKS.md) · [Runner guide](docs/runner.md) · [Profiler](#inspect-a-run)
+
+## Performance
+
+We ran **1,251 tests across 64 files** from Fastify, Marked, Nano ID and Pino. Both runners passed the same tests, including nested cases. On this machine, Clot's fresh engine cut median wall time by **3–9%** in the charted series. The largest difference was 131 ms on Marked.
+
+![Fresh runs on six slots. Median elapsed time in milliseconds, Node then Clot. Marked 1406.8 and 1275.8, Pino 688.2 and 664.3, Fastify 495.1 and 479.1, Nano ID 410.5 and 382.6.](docs/upstream.svg)
+
+These are selected suites. Machine load matters at this scale. In a busier run, Fastify's median was 2% slower with Clot. The [benchmark notes](BENCHMARKS.md) include both datasets, pinned commits and reproduction steps.
+
 ## Try it
 
-Tested on Linux x86-64 with **Blood 0.0.25** and **Node 26.15.1**. Put both on your `PATH`, then run these commands from the repository root. There are no npm dependencies to install for Clot.
+Tested on Linux x86-64 with **Blood 0.0.25** and **Node 26.15.1**. Put both on your `PATH`, then run these commands from the repository root. There are no npm dependencies to install for Clot. Replace `../app` with your project path.
 
 ```sh
 blood build --release clot.main -o ./clot
 ./clot list
 ./clot cli.test
-node bench/run.cjs --profile profiles/demo
+./clot --root ../app
 ```
-
-Open `profiles/demo/index.html` in a browser. Select a worker bar to inspect its file, then click a frame to zoom into the stack. The demo generates six test files in a temporary directory, runs them twice and removes the fixture.
-
-![Clot profiling six workers with a timeline and an interactive V8 flame graph](docs/profile.png)
 
 ## Run your own tests
 
@@ -76,7 +82,25 @@ For `embedded`, run `./native/build.sh` with a C++20 compiler and headers matchi
 
 Only `.cjs` files can stay resident. Workers reload the test file on every run while imports, globals and JIT state can persist. Use `--fresh` for files that modify shared state, leave open handles or import other test files. Check behavior against a clean run before relying on worker reuse.
 
-### Measure and automate
+### What changes on reruns?
+
+On a synthetic CommonJS suite, worker threads brought median reruns from **52 ms to 11 ms**. Each file imports a 24,000-row catalog. Keeping that module loaded saves setup time while all 72 tests run again. Fresh processes had the lowest first-round median.
+
+![Catalog benchmark. First round and rerun medians in milliseconds. Fresh processes 52 and 52, Node threads 56 and 11, embedded V8 99 and 11.5.](docs/workers.svg)
+
+## Inspect a run
+
+Generate a local profile from the bundled benchmark with no external project required.
+
+```sh
+node bench/run.cjs --profile profiles/demo
+```
+
+Open `profiles/demo/index.html` in a browser. Select a worker bar to inspect its file, then click a frame to zoom into the stack. The demo runs six temporary test files twice and removes the fixture.
+
+![Clot profiling six workers with a timeline and an interactive V8 flame graph](docs/profile.png)
+
+### Reporting options
 
 - `--repeat N` runs up to N rounds and stops on failure. Successful rounds teach the scheduler to start slower fresh jobs earlier.
 - `--profile DIR` writes a timeline, Chrome Trace Events and OTLP JSON to a new directory. Add `--cpu TEXT` to sample matching paths or `--cpu '*'` for every job. Everything stays local.

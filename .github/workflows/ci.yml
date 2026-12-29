@@ -35,3 +35,7 @@ jobs:
         run: |
           node --test test/*.test.cjs
           node bench/run.cjs
+      - name: Verify README charts against recorded timings
+        run: |
+          node bench/charts.cjs
+          git diff --exit-code -- docs/upstream.svg docs/workers.svg

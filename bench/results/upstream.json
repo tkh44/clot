@@ -1,0 +1,170 @@
+{
+  "node": "v26.15.1",
+  "slots": 6,
+  "results": [
+    {
+      "name": "Fastify",
+      "repo": "fastify/fastify",
+      "rev": "cacaf30e2d2b7e476baa06760ccf9aea4cd1d49a",
+      "files": 25,
+      "tests": 121,
+      "runs": [
+        {
+          "node": 571.8,
+          "clot": 482.2
+        },
+        {
+          "clot": 479,
+          "node": 493.2
+        },
+        {
+          "node": 504.5,
+          "clot": 471
+        },
+        {
+          "clot": 492.7,
+          "node": 496.2
+        },
+        {
+          "node": 494.1,
+          "clot": 484
+        },
+        {
+          "clot": 474.8,
+          "node": 500.7
+        },
+        {
+          "node": 487.3,
+          "clot": 477.2
+        },
+        {
+          "clot": 479.2,
+          "node": 493.3
+        }
+      ]
+    },
+    {
+      "name": "Marked",
+      "repo": "markedjs/marked",
+      "rev": "3ce271c1048aa788e3c7225f9e523c9932e7db89",
+      "files": 7,
+      "tests": 562,
+      "runs": [
+        {
+          "node": 1817.6,
+          "clot": 1484.2
+        },
+        {
+          "clot": 1471,
+          "node": 1492.4
+        },
+        {
+          "node": 1505.9,
+          "clot": 1282
+        },
+        {
+          "clot": 1245.3,
+          "node": 1321.1
+        },
+        {
+          "node": 1285.4,
+          "clot": 1256.7
+        },
+        {
+          "clot": 1269.5,
+          "node": 1271.1
+        },
+        {
+          "node": 1270.1,
+          "clot": 1227.2
+        },
+        {
+          "clot": 1433.9,
+          "node": 1870.2
+        }
+      ]
+    },
+    {
+      "name": "Nano ID",
+      "repo": "ai/nanoid",
+      "rev": "194748e3074ecf4252bde95afabf28141b83aade",
+      "files": 4,
+      "tests": 91,
+      "runs": [
+        {
+          "node": 424,
+          "clot": 410.9
+        },
+        {
+          "clot": 407.8,
+          "node": 448.6
+        },
+        {
+          "node": 417.9,
+          "clot": 390.6
+        },
+        {
+          "clot": 365.3,
+          "node": 381.7
+        },
+        {
+          "node": 402.7,
+          "clot": 382.5
+        },
+        {
+          "clot": 368.2,
+          "node": 417.9
+        },
+        {
+          "node": 403.1,
+          "clot": 360.9
+        },
+        {
+          "clot": 382.7,
+          "node": 391.5
+        }
+      ]
+    },
+    {
+      "name": "Pino",
+      "repo": "pinojs/pino",
+      "rev": "1cb7c3aeab6883cfa5b7ecdfc1cff6ecd590da40",
+      "files": 28,
+      "tests": 477,
+      "runs": [
+        {
+          "node": 686.2,
+          "clot": 642.1
+        },
+        {
+          "clot": 667.9,
+          "node": 690.1
+        },
+        {
+          "node": 675.1,
+          "clot": 671.7
+        },
+        {
+          "clot": 682.9,
+          "node": 698.1
+        },
+        {
+          "node": 707,
+          "clot": 675.9
+        },
+        {
+          "clot": 643.9,
+          "node": 675.6
+        },
+        {
+          "node": 702.8,
+          "clot": 660.6
+        },
+        {
+          "clot": 635.6,
+          "node": 659.5
+        }
+      ]
+    }
+  ]
+}

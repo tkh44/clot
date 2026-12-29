@@ -1,0 +1,125 @@
+'use strict';
+
+// Rebuild the README graphics from versioned timings, with no charting runtime.
+const { writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const upstream = require('./results/upstream.json');
+const catalog = require('./results/catalog.json');
+const ink = '#f2f4f8',
+  muted = '#a6afbf',
+  rule = '#323a45';
+const lilac = '#a6b6ff',
+  mint = '#65ddbc',
+  coral = '#ff827f';
+
+function median(series) {
+  const values = [...series].sort((a, b) => a - b);
+  const i = Math.floor(values.length / 2);
+  return values.length % 2 ? values[i] : (values[i - 1] + values[i]) / 2;
+}
+const label = (x, y, text, size = 17, color = ink, anchor = 'start', weight = 400) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}" font-weight="${weight}">${text}</text>`;
+const box = (x, y, w, h, color, r = 0) =>
+  `<rect x="${x}" y="${y}" width="${w.toFixed(2)}" height="${h}" rx="${r}" fill="${color}"/>`;
+const key = (x, text, color) =>
+  box(x, 38, 13, 13, color, 3) + label(x + 22, 51, text, 17, ink, 'start', 600);
+const ms = (n) => Number(n.toFixed(1)) + ' ms';
+function chart(file, title, height, description, elements) {
+  const body = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}" viewBox="0 0 1000 ${height}" role="img" aria-labelledby="title desc">`,
+    `<title id="title">${title}</title><desc id="desc">${description}</desc>`,
+    box(0, 0, 1000, height, '#12161c', 16),
+    '<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">',
+    label(32, 53, title, 25, ink, 'start', 700),
+    label(32, 84, description, 17, muted),
+    box(32, 108, 936, 1, rule),
+    ...elements,
+    '</g>',
+    '</svg>',
+    '',
+  ];
+  writeFileSync(join(__dirname, '..', 'docs', file), body.join('\n'));
+}
+
+function projects() {
+  const rows = upstream.results
+    .map(({ name, files, tests, runs }) => ({
+      name,
+      files,
+      tests,
+      node: median(runs.map((r) => r.node)),
+      clot: median(runs.map((r) => r.clot)),
+    }))
+    .sort((a, b) => b.node - a.node);
+  const largest = Math.max(...rows.flatMap((r) => [r.node, r.clot]));
+  const step = Math.ceil(largest / 4 / 100) * 100;
+  const scale = (n) => (560 * n) / (4 * step);
+  const parts = [key(697, 'Node', lilac), key(813, 'Clot fresh', mint)];
+  const bottom = 124 + rows.length * 82;
+  for (let i = 0; i <= 4; i++) {
+    const x = 240 + i * 140;
+    parts.push(
+      box(x, 124, 1, bottom - 124, rule),
+      label(x, bottom + 27, ms(i * step), 15, muted, 'middle')
+    );
+  }
+  rows.forEach((row, i) => {
+    const y = 165 + i * 82;
+    parts.push(
+      label(32, y - 2, row.name, 21, ink, 'start', 700),
+      label(32, y + 22, `${row.files} files · ${row.tests} tests`, 16, muted),
+      box(240, y - 19, scale(row.node), 15, lilac, 3),
+      box(240, y + 5, scale(row.clot), 15, mint, 3),
+      label(962, y - 5, ms(row.node), 18, lilac, 'end', 600),
+      label(962, y + 20, ms(row.clot), 18, mint, 'end', 600)
+    );
+  });
+  chart(
+    'upstream.svg',
+    'Fresh process comparison',
+    bottom + 50,
+    `Median wall time · ${upstream.results[0].runs.length} paired runs · ${upstream.slots} slots · Lower is faster`,
+    parts
+  );
+}
+
+function workers() {
+  const rows = [
+    ['fresh', 'Fresh processes'],
+    ['pool', 'Node threads'],
+    ['embedded', 'Embedded V8'],
+  ].map(([id, name]) => ({
+    name,
+    first: median(catalog.runs.map((r) => r[id][0])),
+    warm: median(catalog.runs.map((r) => median(r[id].slice(1)))),
+  }));
+  const max = Math.max(...rows.flatMap((row) => [row.first, row.warm]));
+  const scale = (n) => (n * 260) / max;
+  const parts = [
+    label(240, 146, 'First round', 18, coral, 'start', 600),
+    label(628, 146, 'Reruns', 18, mint, 'start', 600),
+    box(603, 130, 1, 199, rule),
+  ];
+  rows.forEach(({ name, first, warm }, i) => {
+    const y = 185 + i * 59;
+    parts.push(label(32, y + 6, name, 19, ink, 'start', 600));
+    for (const [x, n, color] of [
+      [240, first, coral],
+      [628, warm, mint],
+    ]) {
+      parts.push(
+        box(x, y - 9, scale(n), 18, color, 3),
+        label(x + scale(n) + 10, y + 6, ms(n), 17, ink, 'start', 600)
+      );
+    }
+  });
+  chart(
+    'workers.svg',
+    'Worker reuse on the catalog benchmark',
+    350,
+    `72 tests · ${catalog.slots} slots · ${catalog.runs.length} trials of 11 rounds · Same time scale in both columns`,
+    parts
+  );
+}
+projects();
+workers();

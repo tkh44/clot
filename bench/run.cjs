@@ -34,9 +34,10 @@ function generate() {
   }
 }
 
-function benchmark() {
+function benchmark(order = engines, series = false) {
+  const samples = {};
   let expected;
-  for (const engine of engines) {
+  for (const engine of order) {
     const args = [
       '--root',
       root,
@@ -68,6 +69,8 @@ function benchmark() {
       expected ??= names;
       assert.deepEqual(names, expected);
     }
+    samples[engine] = reports.map((r) => r.ms);
+    if (series) continue;
     const times = reports
       .slice(1)
       .map((r) => r.ms)
@@ -81,6 +84,7 @@ function benchmark() {
       cases: expected.length,
     });
   }
+  return samples;
 }
 
 try {
@@ -104,10 +108,18 @@ try {
       ],
       { stdio: 'inherit' }
     );
+  } else if (process.argv[2] === '--series' && process.argv.length === 3) {
+    // Rotate the first engine to distribute startup and load effects.
+    const runs = [];
+    for (let i = 0; i < 9; i++) {
+      runs.push(benchmark(engines, true));
+      engines.push(engines.shift());
+    }
+    console.log(JSON.stringify({ node: process.version, slots: files.length, runs }, null, 2));
   } else if (process.argv.length === 2) {
     benchmark();
   } else {
-    throw Error('usage: node bench/run.cjs [--profile NEW_DIRECTORY]');
+    throw Error('usage: node bench/run.cjs [--profile NEW_DIRECTORY | --series]');
   }
 } finally {
   rmSync(root, { recursive: true, force: true });
