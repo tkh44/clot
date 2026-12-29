@@ -1,17 +1,53 @@
 'use strict';
-// Blood owns scheduling, file invalidation and the watchdog. One JSON line
-// per round. In shared mode, a free thread takes the next file from the queue.
+// Blood owns scheduling, file invalidation and the watchdog. One framed JSON
+// line per round. In shared mode, a free thread takes the next file from the queue.
+const fs = require('node:fs');
 const { createInterface } = require('node:readline');
 const { Worker } = require('node:worker_threads');
 const entry = require.resolve('./worker.cjs');
-const embedded = process.argv[2] === 'embedded' ? require('./embed.node') : null;
+const mode = process.argv[2];
+const ipcToken = process.argv[3] || '';
+const embedded = mode === 'embedded' ? require('./embed.node') : null;
 const pool = [];
+let inRound = false;
+let shuttingDown = false;
+
+function writeFrame(payload) {
+  const line = ipcToken ? `\n${ipcToken} ${payload}\n` : `${payload}\n`;
+  fs.writeSync(1, line);
+}
+
+function terminateNow(code = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  for (const worker of pool) {
+    try {
+      worker?.terminate();
+    } catch {
+      // Best-effort cleanup on supervisor death.
+    }
+  }
+  process.exit(code);
+}
+
 // A watcher may be asleep when its supervisor exits. An event after the
 // reader disappears is a normal shutdown, not a worker failure.
 process.stdout.on('error', (error) => {
-  if (error.code === 'EPIPE') process.exit(0);
+  if (error.code === 'EPIPE') terminateNow(0);
   throw error;
 });
+
+// If the supervisor dies (e.g. SIGTERM) while a round is mid-flight, stdin hits
+// EOF/close immediately even while main() awaits workers. Exit promptly to avoid orphans.
+process.stdin.on('end', () => {
+  if (inRound) terminateNow(0);
+});
+process.stdin.on('close', () => {
+  if (inRound) terminateNow(0);
+});
+process.on('SIGTERM', () => terminateNow(0));
+process.on('SIGINT', () => terminateNow(0));
+
 function request(job, index) {
   const worker = (pool[index] ??= new Worker(entry));
   return new Promise((resolve, reject) => {
@@ -21,8 +57,12 @@ function request(job, index) {
       worker.off('error', finish);
       worker.off('exit', exit);
       worker.off('message', message);
-      if (error) reject(error);
-      else resolve(value);
+      if (error) {
+        if (pool[index] === worker) pool[index] = undefined;
+        reject(error);
+      } else {
+        resolve(value);
+      }
     }
     worker.once('error', finish);
     worker.once('exit', exit);
@@ -40,8 +80,27 @@ async function shared(jobs, round) {
   async function drain(lane) {
     while (next < jobs.length) {
       const index = next++;
-      const row = await request({ ...jobs[index], sharedRound: round }, lane);
-      rows[index] = { ...row, lane };
+      const job = jobs[index];
+      const startedUs = Number(process.hrtime.bigint() / 1000n);
+      const startedMs = performance.now();
+      try {
+        const row = await request({ ...job, sharedRound: round }, lane);
+        rows[index] = { ...row, lane };
+      } catch (error) {
+        // Isolate a crashing test in shared mode so queued peers still finish
+        // and the failing file is named clearly in the report.
+        rows[index] = {
+          file: job.file,
+          lane,
+          inputs: [],
+          stdout: '',
+          stderr: String(error?.stack || error) + '\n',
+          ms: Math.round(performance.now() - startedMs),
+          ok: false,
+          start_us: startedUs,
+          round,
+        };
+      }
     }
   }
   await Promise.all(Array.from({ length: width }, (_, i) => drain(i)));
@@ -61,7 +120,7 @@ function watchTree(files) {
   dirs.add('.');
   for (const dir of dirs) {
     try {
-      require('node:fs').watch(dir, { persistent: false }, changed).on('error', changed);
+      fs.watch(dir, { persistent: false }, changed).on('error', changed);
     } catch {
       // Fall back to the periodic rescan for unavailable directories.
     }
@@ -78,7 +137,7 @@ function watchTree(files) {
     }
     wake = undefined;
     dirty = false;
-    if (!process.stdin.readableEnded) process.stdout.write('\n');
+    if (!process.stdin.readableEnded) writeFrame('W');
   };
 }
 
@@ -90,27 +149,41 @@ async function main() {
     for await (const line of input) {
       const jobs = JSON.parse(line);
       if (!jobs.length) {
-        await wait();
+        inRound = true;
+        try {
+          await wait();
+        } finally {
+          inRound = false;
+        }
         continue;
       }
       if (jobs[0].watch.length) wait ??= watchTree(jobs[0].watch);
-      const rows =
-        process.argv[2] === 'shared'
-          ? await shared(jobs, ++round)
-          : embedded
-            ? embedded
-                .round(
-                  entry,
-                  jobs.map((job) => JSON.stringify(job))
-                )
-                .map((x) => JSON.parse(x))
-            : await Promise.all(jobs.map(request));
-      process.stdout.write(JSON.stringify(rows.map((row, i) => ({ lane: i, ...row }))) + '\n');
+      inRound = true;
+      let rows;
+      try {
+        rows =
+          mode === 'shared'
+            ? await shared(jobs, ++round)
+            : embedded
+              ? embedded
+                  .round(
+                    entry,
+                    jobs.map((job) => JSON.stringify(job))
+                  )
+                  .map((x) => JSON.parse(x))
+              : await Promise.all(jobs.map(request));
+      } finally {
+        inRound = false;
+      }
+      writeFrame(JSON.stringify(rows.map((row, i) => ({ lane: i, ...row }))));
     }
+    // Clean stdin EOF after all framed rounds flushed synchronously via writeSync.
+    // Skipping async worker.terminate() avoids ~3-4 ms of idle teardown latency.
+    if (!embedded) process.exit(0);
   } finally {
     input.close();
     process.stdin.destroy();
-    await Promise.all(pool.map((worker) => worker.terminate()));
+    await Promise.all(pool.filter(Boolean).map((worker) => worker.terminate()));
   }
 }
 main().catch((error) => {

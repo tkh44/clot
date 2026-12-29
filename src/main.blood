@@ -44,6 +44,7 @@ priv struct Options {
     changed: bool = false,
     verbose: bool = false,
     json: bool = false,
+    help: bool = false,
 }
 
 priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
@@ -56,6 +57,10 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
     while i < args.len() {
         let flag = args[i].clone()
         i += 1
+        if flag == "-h" || flag == "--help" {
+            o.help = true
+            return .Some(move o)
+        }
         if flag == "--changed" { o.changed = true; continue }
         if flag == "--verbose" { o.verbose = true; continue }
         if flag == "--json" { o.json = true; continue }
@@ -113,19 +118,27 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
 priv fn drive() -> u8 needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, NotFound } {
     let args = std.os.args()
-    if args.contains("--help") || args.contains("-h") {
-        std.sys.Stdio.write_out("$HELP\n")?
-        return 0
-    }
     let .Some(o) = parse(args, std.os.cpu_count()) else {
         std.sys.Stdio.eprintln("Invalid arguments.\n$HELP")
         return 2
     }
+    if o.help {
+        std.sys.Stdio.write_out("$HELP\n")?
+        return 0
+    }
     o.root = std.sys.Fs.resolve(o.root)?
+    let created_profile = false
     if !o.profile.is_empty() {
         o.profile = std.sys.Fs.resolve(o.profile)?
         std.sys.Fs.make_dir_all(std.path.parent(o.profile)?)?
         std.sys.Fs.create_dir_mode(o.profile, 448u32)?
+        created_profile = true
+    }
+    defer {
+        if created_profile {
+            let has_round = (try std.sys.Fs.exists(std.path.join(o.profile, "round-1.json"))).ok() ?? false
+            if !has_round { let _ = try std.sys.Fs.remove_tree(o.profile) }
+        }
     }
     let code = run_plan(o)?
     if !o.profile.is_empty() && std.sys.Fs.exists(std.path.join(o.profile, "round-1.json"))? {

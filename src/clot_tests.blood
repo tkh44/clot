@@ -106,3 +106,54 @@ test "incremental runs and shards require the shared engine and an unambiguous s
     assert parse(["--engine", "shared", "--shards", "plan.json", "-t", "^one"], 8) is .None
     assert parse(["--engine", "shared", "--shards", "plan.json"], 8) is .Some
 }
+
+test "help flag does not swallow option values like -t -h" {
+    let .Some(o) = parse(["-t", "-h"], 8) else { assert false; return }
+    assert o.pattern == "-h" && !o.help
+    let .Some(h1) = parse(["-h"], 8) else { assert false; return }
+    assert h1.help
+    let .Some(h2) = parse(["watch", "--help"], 8) else { assert false; return }
+    assert h2.help
+}
+
+test "framed IPC reader skips stray bytes and finds complete token lines" {
+    let buf = std.bytes.Bytes.new()
+    buf.push_byte(255u8)
+    buf.push_str("stray noise\npartial")
+    let line_start: u64 = 0
+    let cursor: u64 = 0
+    assert (find_frame(buf.view_of(), "__TOK__ ", mut line_start, mut cursor)?) is .None
+    buf.push_str("\n__TOK__ [{\"ok\":true}]\n")
+    let .Some(payload) = find_frame(buf.view_of(), "__TOK__ ", mut line_start, mut cursor)? else {
+        assert false
+        return
+    }
+    assert payload == "[{\"ok\":true}]"
+}
+
+test "shared mixed plan allocates slots proportionally instead of halving" {
+    let .Some(o) = parse(["--engine", "shared", "-j", "6"], 32) else { assert false; return }
+    let jobs: Vec<Job> = []
+    let cold: Vec<Job> = []
+    for i in 0..60 {
+        jobs.push(node_test("s$i.test.cjs", "", 0))
+    }
+    for i in 0..2 {
+        let f = node_test("f$i.test.cjs", "", 0)
+        f.fresh = true
+        jobs.push(move f)
+    }
+    let warm = dispatch(o, move jobs, mut cold)
+    assert warm.len() == 60 && cold.len() == 2
+    assert warm[0].width == 5 && !warm[0].tap
+
+    let .Some(o1) = parse(["--engine", "shared", "-j", "1"], 32) else { assert false; return }
+    let jobs1: Vec<Job> = []
+    let cold1: Vec<Job> = []
+    jobs1.push(node_test("a.test.cjs", "", 0))
+    let f1 = node_test("b.test.cjs", "", 0)
+    f1.fresh = true
+    jobs1.push(move f1)
+    let warm1 = dispatch(o1, move jobs1, mut cold1)
+    assert warm1.len() == 0 && cold1.len() == 2
+}

@@ -90,24 +90,29 @@ function benchmark(order = engines, series = false) {
 try {
   generate();
   if (process.argv[2] === '--profile' && process.argv.length === 4) {
-    execFileSync(
-      bin,
-      [
-        '--root',
-        root,
-        '--engine',
-        'pool',
-        '-j',
-        '6',
-        '--repeat',
-        '2',
-        '--profile',
-        process.argv[3],
-        '--cpu',
-        '*',
-      ],
-      { stdio: 'inherit' }
-    );
+    try {
+      execFileSync(
+        bin,
+        [
+          '--root',
+          root,
+          '--engine',
+          'pool',
+          '-j',
+          '6',
+          '--repeat',
+          '2',
+          '--profile',
+          process.argv[3],
+          '--cpu',
+          '*',
+        ],
+        { stdio: 'inherit' }
+      );
+    } catch (error) {
+      if (typeof error?.status !== 'number') console.error(error?.message || String(error));
+      process.exitCode = error?.status ?? 1;
+    }
   } else if (process.argv[2] === '--series' && process.argv.length === 3) {
     // Rotate the first engine to distribute startup and load effects.
     const runs = [];

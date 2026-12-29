@@ -8,6 +8,8 @@ priv struct Request {
     width: u64 = 0,
     tag: str = "",
     track: bool = false,
+    tap: bool = true,
+    isolate: bool = true,
     watch: Vec<str> = [],
     shard: Shard = Shard {},
 }
@@ -23,6 +25,10 @@ priv struct Response {
     ok: bool,
     start_us: u64,
     round: u64,
+    tests: u64 = 0,
+    skipped: u64 = 0,
+    failed_count: u64 = 0,
+    has_counts: bool = false,
 }
 
 priv fn eligible(job: Job) -> bool {
@@ -33,14 +39,32 @@ priv fn eligible(job: Job) -> bool {
 priv fn dispatch(o: Options, move jobs: Vec<Job>, mut cold: Vec<Job>) -> Vec<Request> {
     let requests: Vec<Request> = []
     let limit = std.num.min(o.jobs, 16)
+    let want_tap = o.json || o.verbose
     if o.engine == "shared" {
-        if (jobs.any { j => j.fresh }) {
-            limit = std.num.min(o.resident, std.num.min(limit, o.jobs / 2))
+        let cold_count: u64 = 0
+        for j in jobs {
+            if j.fresh { cold_count += 1 }
+        }
+        let warm_count = jobs.len() - cold_count
+        if cold_count > 0 {
+            if o.jobs <= 1 || o.resident == 0 || warm_count == 0 {
+                limit = 0
+            } else {
+                let fresh_slots = std.num.clamp(
+                    (o.jobs * cold_count + jobs.len() / 2) / jobs.len(),
+                    1,
+                    std.num.min(cold_count, o.jobs - 1),
+                )
+                limit = std.num.min(o.resident, std.num.min(limit, o.jobs - fresh_slots))
+            }
         }
         for job in jobs {
             if job.fresh || limit == 0 { cold.push(job.clone()) }
-            else { requests.push(Request { file: job.label.clone(), pattern: job.pattern.clone(), width: limit,
-                track: o.changed, tag: job.tag.clone(), shard: job.shard.clone() }) }
+            else {
+                let tap = want_tap || !job.shard.expected.is_empty()
+                requests.push(Request { file: job.label.clone(), pattern: job.pattern.clone(), width: limit,
+                    track: o.changed, tap, tag: job.tag.clone(), shard: job.shard.clone() })
+            }
         }
         return move requests
     }
@@ -49,7 +73,7 @@ priv fn dispatch(o: Options, move jobs: Vec<Job>, mut cold: Vec<Job>) -> Vec<Req
     }
     for job in jobs {
         if requests.len() < limit && eligible(job) {
-            requests.push(Request { file: job.label.clone(), pattern: job.pattern.clone() })
+            requests.push(Request { file: job.label.clone(), pattern: job.pattern.clone(), tap: want_tap })
         } else {
             cold.push(job.clone())
         }
@@ -57,7 +81,7 @@ priv fn dispatch(o: Options, move jobs: Vec<Job>, mut cold: Vec<Job>) -> Vec<Req
     move requests
 }
 
-priv fn launch(o: Options) -> std.sys.IoChild needs { std.sys.Process, std.sys.Fs }
+priv fn launch(o: Options, token: str) -> std.sys.IoChild needs { std.sys.Process, std.sys.Fs }
     fails { std.sys.IoError, NotFound } {
     let dir = std.path.join(std.path.parent(std.sys.Process.self_path()?)?, "native")
     if o.engine == "embedded" && !std.sys.Fs.exists(std.path.join(dir, "embed.node"))? {
@@ -67,25 +91,59 @@ priv fn launch(o: Options) -> std.sys.IoChild needs { std.sys.Process, std.sys.F
     std.sys.in_dir(mut cmd, o.root)
     std.sys.arg(mut cmd, std.path.join(dir, "host.cjs"))
     std.sys.arg(mut cmd, o.engine)
+    std.sys.arg(mut cmd, token)
     let opts = std.sys.SpawnOptions.piped()
     opts.stderr = .Inherit
     std.sys.spawn_io(cmd, opts)?
 }
 
-priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: Report, o: Options, mut graph: Map<str, Vec<str>>)
-    needs { std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+priv fn has_prefix(bytes: [u8], start: u64, end: u64, prefix: str) -> bool {
+    if end - start < prefix.len() { return false }
+    for i in 0..prefix.len() {
+        if bytes[start + i] != prefix.byte(i) { return false }
+    }
+    true
+}
+
+priv fn find_frame(bytes: [u8], prefix: str, mut line_start: u64, mut cursor: u64) -> Option<str>
+    fails { std.Malformed } {
+    while cursor < bytes.len() {
+        if bytes[cursor] == '\n' {
+            if has_prefix(bytes, line_start, cursor, prefix) {
+                let payload = std.text.from_utf8_slice(bytes[line_start + prefix.len()..cursor])?
+                line_start = cursor + 1
+                cursor += 1
+                return .Some(move payload)
+            }
+            line_start = cursor + 1
+        }
+        cursor += 1
+    }
+    .None
+}
+
+priv fn read_frame(mut child: std.sys.IoChild, token: str, timeout_ns: u64, what: str, eof: str) -> str
+    needs { std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
     let buffer = std.bytes.Bytes.new()
-    let deadline = std.sys.Clock.now() + o.timeout_ms * 1_000_000
+    let prefix = "$token "
+    let line_start: u64 = 0
+    let cursor: u64 = 0
+    let deadline = std.sys.Clock.now() + timeout_ns
     loop {
         let now = std.sys.Clock.now()
-        if now >= deadline { fail std.sys.io(.TimedOut, "worker response") }
+        if now >= deadline { fail std.sys.io(.TimedOut, what) }
         if child.read_stdout_within(mut buffer, deadline - now)? == 0 {
-            fail std.sys.io(.UnexpectedEof, "worker exited without a complete result")
+            fail std.sys.io(.UnexpectedEof, eof)
         }
         if buffer.len() > 64_000_000 { fail std.sys.io(.Invalid, "oversized worker response") }
-        if buffer.view_of()[buffer.len() - 1] == '\n' { break }
+        let found = find_frame(buffer.view_of(), prefix, mut line_start, mut cursor)?
+        if found is .Some(payload) { return move payload }
     }
-    let text = buffer.to_str()?
+}
+
+priv fn collect(mut child: std.sys.IoChild, token: str, requests: Vec<Request>, mut report: Report, o: Options, mut graph: Map<str, Vec<str>>)
+    needs { std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let text = read_frame(mut child, token, o.timeout_ms * 1_000_000, "worker response", "worker exited without a complete result")?
     let rows: Vec<Response> = std.json.decode(text) catch {
         std.json.Bad { .. } => fail std.sys.io(.Invalid, "invalid worker response"),
     }
@@ -96,10 +154,12 @@ priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: 
             fail std.sys.io(.Invalid, "worker result identity mismatch")
         }
         if o.changed { let _ = graph.put(r.file.clone(), r.inputs.clone()) }
-        let tests = count(r.stdout, "# tests ") ?? 0
-        let skipped = count(r.stdout, "# skipped ") ?? 0
-        let ok = r.ok && count(r.stdout, "# fail ") is .Some(0) &&
-            (tests > 0 || !requests[i].pattern.is_empty())
+        let tests = if r.has_counts { r.tests } else { count(r.stdout, "# tests ") ?? 0 }
+        let skipped = if r.has_counts { r.skipped } else { count(r.stdout, "# skipped ") ?? 0 }
+        let zero_fails = if r.has_counts { r.failed_count == 0 } else { count(r.stdout, "# fail ") is .Some(0) }
+        let clean = r.ok && zero_fails
+        if clean && tests == 0 && requests[i].pattern.is_empty() { tests = 1 }
+        let ok = clean && (tests > 0 || !requests[i].pattern.is_empty())
         if !ok { report.failed += 1 }
         let label = "${r.file}${requests[i].tag}"
         let status = if ok { "pass" } else { "fail" }
@@ -117,7 +177,7 @@ priv fn collect(mut child: std.sys.IoChild, requests: Vec<Request>, mut report: 
 
 // Pinned engines require stable assignments. Shared lanes accept a new queue each round.
 // Recycle after any failure, a dependency change, reassignment or 64 rounds.
-priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u64) -> u8
+priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u64, token: str) -> u8
     needs { std.sys.Process, std.sys.Fs, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed } {
     let start = initial
@@ -149,6 +209,12 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
         if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
         if o.engine == "shared" { prioritize(mut jobs, history) }
         let requests = dispatch(o, move jobs, mut cold)
+        let width = if o.engine == "shared" && !requests.is_empty() {
+            std.num.min(requests.len(), requests[0].width)
+        } else { requests.len() }
+        if o.engine == "shared" && o.action != "watch" && o.repeat == 1 && !o.changed && requests.len() <= width {
+            for i in 0..requests.len() { requests[i].isolate = false }
+        }
         if o.changed && round == 0 && !requests.is_empty() {
             requests[0].watch = before.files.clone()
         }
@@ -157,9 +223,6 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
         deps = before.dependencies.clone()
         previous = line.clone()
         round += 1
-        let width = if o.engine == "shared" && !requests.is_empty() {
-            std.num.min(requests.len(), requests[0].width)
-        } else { requests.len() }
         let report = Report { rows: [], jobs: total, engine: o.engine.clone(),
             persistent_jobs: requests.len(), worker_slots: width, partial, round, sequence: done + 1,
             slots: o.jobs, start_us: start / 1000 }
@@ -179,7 +242,7 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
         }
         prioritize(mut cold, history)
         batch(o, cold, o.jobs - width, "fresh", mut report)?
-        if !requests.is_empty() { collect(mut child, requests, mut report, o, mut graph)? }
+        if !requests.is_empty() { collect(mut child, token, requests, mut report, o, mut graph)? }
         batch(o, solo, 1, "exclusive", mut report)?
         if before.all != snapshot(o)?.all {
             std.sys.Stdio.eprintln("Sources changed during validation. Discarding this round.")
@@ -194,9 +257,9 @@ priv fn rounds(o: Options, mut done: u64, mut child: std.sys.IoChild, initial: u
             if o.changed && !requests.is_empty() {
                 while snapshot(o)?.all == before.all {
                     child.write_all("[]\n")?
-                    let signal = std.bytes.Bytes.new()
-                    if child.read_stdout_within(mut signal, 5_000_000_000)? != 1 {
-                        fail std.sys.io(.UnexpectedEof, "watch host exited")
+                    let signal = read_frame(mut child, token, 5_000_000_000, "watch host", "watch host exited")?
+                    if signal != "W" {
+                        fail std.sys.io(.Invalid, "unexpected watch host response")
                     }
                 }
                 std.sys.Clock.sleep(std.time.millis(2))
@@ -217,13 +280,18 @@ priv fn persistent(o: Options) -> u8
     let done: u64 = 0
     loop {
         let start = std.sys.Clock.now()
-        let child = launch(o)?
+        let token = "__CLOT_IPC_${start}_${done}__"
+        let child = launch(o, token)?
         defer child.abort()
-        let code = rounds(o, mut done, mut child, start)?
+        let code = rounds(o, mut done, mut child, start, token)?
         child.close_stdin()
-        let status = child.wait_within(2_000_000_000)?
-        if status.is_none() { fail std.sys.io(.TimedOut, "worker shutdown") }
-        if !(status is .Some(.Code { code: 0 })) { return 1 }
+        let .Some(exit) = child.wait_within(2_000_000_000)? else {
+            fail std.sys.io(.TimedOut, "worker shutdown")
+        }
+        if !(exit is .Code { code: 0 }) {
+            std.sys.Stdio.eprintln("Clot worker host exited with status $exit")
+            return 2
+        }
         if code != 3 { return code }
     }
 }

@@ -6,22 +6,36 @@ const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-function cases(tap) {
+function unescapeTap(text) {
+  return text.replace(/\\([\\#n])/g, (_, ch) => (ch === 'n' ? '\n' : ch));
+}
+
+function parseTap(tap) {
   const stack = [],
-    tests = [];
+    tests = [],
+    nodeTypes = new Map();
   let elapsed;
   for (const line of tap.split('\n')) {
     const start = /^( *)# Subtest: (.+)$/.exec(line);
     if (start) {
       stack.length = start[1].length / 4;
-      stack.push(start[2].replaceAll('\\#', '#'));
+      stack.push(unescapeTap(start[2]));
     }
     const time = /^ +duration_ms: ([\d.]+)$/.exec(line);
     if (time) elapsed = Number(time[1]);
-    const leaf = /^( +)type: 'test'$/.exec(line);
-    if (leaf) {
-      const path = stack.slice(0, (leaf[1].length - 2) / 4 + 1);
-      tests.push({ path, ms: elapsed });
+    const typed = /^( +)type: '(test|suite)'$/.exec(line);
+    if (typed) {
+      const depth = (typed[1].length - 2) / 4 + 1;
+      const path = stack.slice(0, depth);
+      const key = path.join(' ');
+      const kind = typed[2];
+      let kinds = nodeTypes.get(key);
+      if (!kinds) {
+        kinds = new Set();
+        nodeTypes.set(key, kinds);
+      }
+      kinds.add(kind);
+      if (kind === 'test') tests.push({ path, ms: elapsed });
     }
   }
   if (
@@ -32,7 +46,11 @@ function cases(tap) {
     tests.some((t) => !Number.isFinite(t.ms))
   )
     throw Error('Expected completed TAP with no skipped or pending tests');
-  return tests;
+  return { tests, nodeTypes };
+}
+
+function cases(tap) {
+  return parseTap(tap).tests;
 }
 
 function fingerprint(tests) {
@@ -41,12 +59,37 @@ function fingerprint(tests) {
 
 function partition(tap, count, suites) {
   if (!Number.isInteger(count) || count < 2 || count > 32) throw Error('Expected 2–32 shards');
+  const { tests, nodeTypes } = parseTap(tap);
+  for (const suite of suites) {
+    const kinds = nodeTypes.get(suite);
+    if (!kinds || !kinds.has('suite')) {
+      throw Error(
+        `Cannot split non-suite "${suite}" (only describe() suites can be split with ::SUITE)`
+      );
+    }
+    if (kinds.has('test')) {
+      throw Error(
+        `Ambiguous split target "${suite}": matches both a test and a suite with the same name`
+      );
+    }
+  }
   const units = new Map();
-  for (const test of cases(tap)) {
+  for (const test of tests) {
     let name = test.path[0];
+    let splitIntoSuite = false;
     for (const part of test.path.slice(1)) {
       if (!suites.includes(name)) break;
       name += ' ' + part;
+      splitIntoSuite = true;
+    }
+    // Reject top-level test('x') + describe('x') collisions when unsplit or split.
+    if (!splitIntoSuite) {
+      const kinds = nodeTypes.get(name);
+      if (kinds && kinds.has('test') && kinds.has('suite')) {
+        throw Error(
+          `Ambiguous test/suite name "${name}": test() and describe() share the same name`
+        );
+      }
     }
     if (!units.has(name)) units.set(name, { name, tests: [], ms: 0 });
     const unit = units.get(name);
@@ -92,4 +135,4 @@ if (require.main === module) {
   });
   console.log(JSON.stringify(plan, null, 2));
 }
-module.exports = { cases, fingerprint };
+module.exports = { cases, fingerprint, partition, unescapeTap };

@@ -64,6 +64,7 @@ priv fn batch(o: Options, jobs: Vec<Job>, width: u64, kind: str, mut report: Rep
         ends.push(0)
         let cmd = std.sys.command("node")
         std.sys.in_dir(mut cmd, o.root)
+        std.sys.timeout(mut cmd, o.timeout_ms * 1_000_000)
         // Bound background compilation fan-out in wide process queues.
         if kind == "fresh" && width >= 8 { std.sys.arg(mut cmd, "--v8-pool-size=1") }
         let cpu = cpu_file(o, job, report.sequence, kind, i)
@@ -77,8 +78,13 @@ priv fn batch(o: Options, jobs: Vec<Job>, width: u64, kind: str, mut report: Rep
     }
     let results: Vec<std.sys.Output> = []
     let progress = std.sys.batch_progress()
+    let timed_out = ""
     let err = std.sys.run_batch_each(cmds, width, mut results, mut progress) { p, r =>
         ends[p.last_index] = std.sys.Clock.now() / 1000
+        if r.timed_out {
+            if timed_out.is_empty() { timed_out = jobs[p.last_index].label.clone() }
+            return false
+        }
         if !o.json && !(r.status is .Code { code: 0 }) {
             std.sys.Stdio.eprintln("FAIL  ${jobs[p.last_index].label}  ${r.status}\n${r.stdout}${r.stderr}")
         } else if !o.json && p.total >= 20 && p.completed % 25 == 0 {
@@ -86,10 +92,12 @@ priv fn batch(o: Options, jobs: Vec<Job>, width: u64, kind: str, mut report: Rep
         }
         true
     }
+    if !timed_out.is_empty() { fail std.sys.io(.TimedOut, timed_out) }
     if err is .Some(e) { fail e }
     for i in 0..jobs.len() {
         let label = jobs[i].label.clone()
         let r = results[i]
+        if r.timed_out { fail std.sys.io(.TimedOut, label) }
         let n: Option<u64> = count(r.stdout, "# tests ")
         let skipped = count(r.stdout, "# skipped ") ?? 0
         let ok = r.status is .Code { code: 0 } && n.is_some()

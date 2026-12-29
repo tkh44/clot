@@ -4,8 +4,10 @@
 const { readFileSync, writeFileSync, readdirSync } = require('node:fs');
 const { basename, join } = require('node:path');
 const { randomBytes } = require('node:crypto');
+const { sanitizeCpuProfileJson } = require('./worker.cjs');
 const id = (bytes) => randomBytes(bytes).toString('hex');
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const readProfile = (file) => JSON.parse(sanitizeCpuProfileJson(readFileSync(file, 'utf8')));
 
 function flame(profile) {
   // V8 can report both timing samples and ticks. Use the self hit count
@@ -55,7 +57,7 @@ function normalize(dir, report) {
       if (cpu_file) {
         if (!/^r\d+-(worker|fresh|exclusive)-\d+\.cpuprofile$/.test(cpu_file))
           throw Error('Invalid sample name');
-        row.cpu = flame(read(join(dir, cpu_file)));
+        row.cpu = flame(readProfile(join(dir, cpu_file)));
       }
       return row;
     });
