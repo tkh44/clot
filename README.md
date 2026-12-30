@@ -2,22 +2,19 @@
 
 A fast JavaScript and TypeScript test runner built in [Blood](https://github.com/anomalyco/blood).
 
-Clot reran **288 tests in 2.04 ms** with one warm isolate and **1.36 ms** with six. Bun watch took **5.21 ms**. For a single run from the shell, Bun was faster on all three workloads.
-
-![Median edit times in milliseconds. Six warm Clot isolates took 0.64, 1.36 and 16.07 ms against Bun watch at 3.58, 5.21 and 26.46 ms.](docs/clot-vs-bun.svg)
-
-162 edits per workload on a Ryzen 9 9950X3D. Clot receives a run command after each write. Bun watch detects the edit. Warm timings start after setup. [Startup, restarts and raw results](BENCHMARKS.md#clot-vs-bun)
-
-<details>
-<summary>Compare fresh runs with node:test, uvu, Vitest, Mocha and Jest</summary>
-
 In our [seven-runner comparison](BENCHMARKS.md#fast-mode), Clot ran **288 tests in 23 ms**. The same tests took **93 ms** with plain `node --test` and **41 ms** with Node's file isolation turned off.
 
 ![Median times in milliseconds for 288 tests. Bun 6, Clot 23, uvu 31, Node shared 41, Mocha 65, node --test 93, Vitest 246, Jest 364.](docs/speed.svg)
 
-Median of 13 runs from launch to exit on a Ryzen 9 9950X3D. These small JavaScript tests share one environment in Clot. Node isolates files by default. Bun uses its own runtime. [Before and after startup tuning](BENCHMARKS.md#clot-and-bun)
+Median of 13 runs from launch to exit on a Ryzen 9 9950X3D. Clot shares one environment across files. Node isolates files by default.
 
-</details>
+## Warm runs
+
+With six warm isolates, Clot was a bit faster than Bun watch on all three workloads. The 288-test suite took **1.36 ms** with `clot --reuse -j 6` and **5.21 ms** with `bun test --watch`.
+
+![Median edit times in milliseconds. Six warm Clot isolates took 0.64, 1.36 and 16.07 ms against Bun watch at 3.58, 5.21 and 26.46 ms.](docs/clot-vs-bun.svg)
+
+162 edits per workload on a Ryzen 9 9950X3D. Clot receives a run command after each write. Bun watch detects the edit. Warm timings start after setup. [Startup, restarts and raw results](BENCHMARKS.md#clot-vs-bun)
 
 ## Try it
 
