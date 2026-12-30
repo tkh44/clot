@@ -13,7 +13,7 @@ function fixture(t) {
   delete env.NODE_TEST_CONTEXT;
   delete env.CLOT_MAP;
   function invoke(input, ...args) {
-    const result = spawnSync(join(__dirname, '../clot'), ['fast', '--root', root, ...args], {
+    const result = spawnSync(join(__dirname, '../clot'), ['--root', root, ...args], {
       input,
       encoding: 'utf8',
       env,
@@ -431,7 +431,7 @@ test('native reuse reloads local ESM and CommonJS, resets state and rediscovers 
    });
  `
   );
-  const r = invoke('run\nrun\nq\n', '--session', '--reuse', '--json');
+  const r = invoke('run\nrun\nq\n', '--reuse', '--json');
   assert.equal(r.status, 0, r.stderr);
   const [, a, , b] = r.stdout.trim().split('\n').map(JSON.parse);
   assert.equal(a.failed, 1);

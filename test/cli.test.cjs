@@ -26,18 +26,18 @@ test('JSON, focused runs, empty matches and failure status', (t) => {
   const { write, run } = fixture(t);
   write('a.test.cjs', pass + fail);
   write('b.test.cjs', pass);
-  const result = run('--json');
+  const result = run('node', '--json');
   assert.equal(result.status, 1);
   const report = JSON.parse(result.stdout);
   assert.equal(report.failed, 1);
   assert.equal(report.tests, 3);
-  assert.match(run('a.test').stderr, /sentinel/);
-  assert.equal(run('a.test', '-t', '^first case').status, 0);
-  assert.equal(run('a.test', '-t', 'missing').status, 2);
+  assert.match(run('node', 'a.test').stderr, /sentinel/);
+  assert.equal(run('node', 'a.test', '-t', '^first case').status, 0);
+  assert.equal(run('node', 'a.test', '-t', 'missing').status, 2);
   assert.equal(run('no-such-file').status, 2);
   assert.equal(run('-j', '0').status, 2);
   write('b.test.cjs', 'process.exit(0)');
-  assert.equal(run('b.test').status, 1);
+  assert.equal(run('node', 'b.test').status, 1);
 });
 
 test('recursive discovery and related paths across packages', (t) => {
@@ -184,7 +184,26 @@ test('forked helpers run as ordinary scripts without inherited test flags', (t) 
     test('filtered', () => assert.fail());
   `
   );
-  const result = run('fork.test', '-t', '^forks$', '--json');
+  const result = run('run', 'fork.test', '-t', '^forks$', '--json');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal(JSON.parse(result.stdout).tests, 1);
+});
+
+test('bare clot, filters and the legacy fast alias use the same Clot API', (t) => {
+  const { write, run } = fixture(t);
+  write('port.test.mjs', "import {test} from 'clot'; test('listens',()=>{});");
+  write('math.test.cjs', "require('clot').test('adds',()=>{});");
+  const bare = run();
+  assert.equal(bare.status, 0, bare.stderr);
+  assert.match(bare.stderr, /2 passed/);
+  const focused = run('port', '--json');
+  assert.equal(focused.status, 0, focused.stderr);
+  assert.deepEqual(
+    JSON.parse(focused.stdout).rows.map((row) => row.file),
+    ['test/unit/port.test.mjs']
+  );
+  assert.equal(run('fast', 'port', '--json').stdout, focused.stdout);
+  assert.equal(run('--reuse', '--engine', 'shared').status, 2);
+  assert.equal(run('node', '--reuse').status, 2);
+  assert.equal(run('--engine', 'shared', '--session').status, 2);
 });

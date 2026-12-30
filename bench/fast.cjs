@@ -17,16 +17,16 @@ const threads = [...vitest, '--pool=threads', '--reporter=dot'];
 const extended = process.argv.includes('--extended');
 const extra = join(__dirname, 'runners/node_modules');
 const commands = {
-  fast: [bin, 'fast'],
+  fast: [bin],
   uvu: [node, join(modules, 'uvu/bin.js'), '.', '[.]test[.]mjs$', '--no-color'],
   vitest: [...threads, '--maxWorkers=6'],
-  isolated: [bin, 'fast', '--isolate', '-j', '6'],
+  isolated: [bin, '--isolate', '-j', '6'],
   node: [node, '--test', '--test-concurrency=6', '--test-reporter=tap'],
   vitestSingle: [...threads, '--maxWorkers=1', '--no-isolate'],
   nodeDefault: [node, '--test'],
   nodeShared: [node, '--test', '--test-isolation=none'],
   vitestDefault: vitest,
-  pool: [bin, 'fast', '--pool', '-j', '6'],
+  pool: [bin, '--pool', '-j', '6'],
 };
 if (extended) {
   commands.bun = [join(extra, '@oven/bun-linux-x64/bin/bun'), 'test'];

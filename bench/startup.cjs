@@ -109,7 +109,7 @@ function compare(name, slots, commands, expected) {
   for (let round = 0; round < rounds; round++) {
     for (const variant of variants) {
       const { dir, flags = [], options } = commands[variant];
-      const trial = timed(join(root, 'clot'), ['fast', '--root', dir, '--json', ...flags], options);
+      const trial = timed(join(root, 'clot'), ['--root', dir, '--json', ...flags], options);
       const report = JSON.parse(trial.stdout);
       report.rows.sort((a, b) => a.file.localeCompare(b.file));
       assert.deepEqual(report, {

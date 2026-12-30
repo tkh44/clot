@@ -168,8 +168,8 @@ test "fast mode opts into TypeScript discovery without changing node:test select
     assert parse(["fast", "--pool"], 4) is .Some
     assert parse(["fast", "--pool", "--isolate"], 4) is .None
     assert parse(["fast", "--prewarm"], 4) is .None
-    assert parse(["--prewarm", "--isolate"], 4) is .None
-    assert parse(["--isolate"], 4) is .None
+    assert parse(["--prewarm", "--isolate"], 4) is .Some
+    assert parse(["--isolate"], 4) is .Some
     assert parse(["fast", "--engine", "shared"], 4) is .None
 }
 
@@ -183,7 +183,10 @@ test "native reuse requires session mode and an explicit parallelism choice" {
     assert parse(["fast", "--session", "--reuse", "--recycle-mib", "513"], 32) is .None
     let .Some(wide) = parse(["fast", "-j", "6", "--reuse", "--session"], 32) else { assert false; return }
     assert wide.jobs == 6
-    assert parse(["fast", "--reuse"], 32) is .None
+    let .Some(short) = parse(["--reuse"], 32) else { assert false; return }
+    assert short.session && short.reuse && short.jobs == 1
+    assert parse(["--reuse", "--engine", "pool"], 32) is .None
+    assert parse(["--profile", "out", "--isolate"], 32) is .None
     assert parse(["fast", "--session", "--reuse", "-j", "17"], 32) is .None
     assert parse(["fast", "--session", "--reuse", "--pool"], 32) is .None
     assert parse(["fast", "--session", "--reuse", "--isolate"], 32) is .None

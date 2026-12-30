@@ -23,7 +23,7 @@ function sample(pid) {
 async function run(cwd, slots, mib) {
   const child = spawn(
     bin,
-    ['fast', '--session', '--reuse', '--json', '-j', String(slots), '--recycle-mib', String(mib)],
+    ['--reuse', '--json', '-j', String(slots), '--recycle-mib', String(mib)],
     { cwd, env, stdio: ['pipe', 'pipe', 'inherit'] }
   );
   const done = once(child, 'exit');

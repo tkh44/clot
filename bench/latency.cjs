@@ -34,7 +34,7 @@ function startup(cwd) {
   const commands = {
     node: [process.execPath, 'empty.mjs'],
     bun: [bun, 'empty.mjs'],
-    discovery: [bin, 'fast', '--list'],
+    discovery: [bin, '--list'],
   };
   const samples = { node: [], bun: [], discovery: [] };
   const order = Object.keys(commands);
@@ -56,7 +56,7 @@ async function compare(name, files, tmp) {
   const total = files * 12;
   const commands = {
     before: [resolve(baseline), 'fast'],
-    after: [bin, 'fast'],
+    after: [bin],
     bun: [bun, 'test'],
   };
   const order = [...Object.keys(commands), 'session'];
@@ -82,7 +82,7 @@ async function compare(name, files, tmp) {
     prepare(cwd, api, name, files, false);
   }
   const start = performance.now();
-  const child = spawn(bin, ['fast', '--session', '--json'], {
+  const child = spawn(bin, ['--session', '--json'], {
     cwd: join(tmp, 'session'),
     env,
     stdio: ['pipe', 'pipe', 'inherit'],

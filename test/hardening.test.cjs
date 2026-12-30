@@ -507,7 +507,7 @@ test('clot -t -h runs regex -h instead of printing help, while -h prints help', 
     test('other case', () => {});
     `
   );
-  const matched = run('-t', '-h', '--json');
+  const matched = run('node', '-t', '-h', '--json');
   assert.equal(matched.status, 0, matched.stderr + matched.stdout);
   const report = JSON.parse(matched.stdout);
   assert.equal(report.tests, 1);

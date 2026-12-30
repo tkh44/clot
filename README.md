@@ -15,12 +15,21 @@ With Blood 0.0.25 and Node 26.15.1 installed, run these commands from the Clot c
 ```sh
 blood build --release clot.main -o ./clot
 export PATH="$PWD:$PATH"
-clot fast --root examples/fast
+(cd examples/fast && clot)
 ```
 
 For TypeScript, run `npm ci --ignore-scripts` in the same checkout to install Oxc.
 
-For repeated runs, start [`clot fast --session`](docs/fast.md#interactive-reruns) and press Enter after each edit. With [six reusable V8 isolates](docs/fast.md#reuse-native-isolates), the same 288 tests took **1.32 ms per edit** once the host was ready. [Compare 162 edits against Bun](BENCHMARKS.md#edit-to-result).
+From your project directory, run `clot` to discover and run every Clot test.
+
+```sh
+clot port           # files with port in the path
+clot -t 'timeout'   # test names matching timeout
+clot --list         # preview matching files
+clot --session      # press Enter to rerun after an edit
+```
+
+Build the [optional native host](docs/fast.md#reuse-native-isolates) once for `clot --reuse`. With six reusable V8 isolates, the same 288 tests took **1.32 ms per edit** once the host was ready. [Compare 162 edits against Bun](BENCHMARKS.md#edit-to-result).
 
 ## Isolate one test
 
@@ -42,10 +51,10 @@ test('keeps the original port', () => {
 });
 ```
 
-Save this file in your project and run `clot fast port`. Use `test.isolate.group` to share one fresh worker across several tests. Each worker imports the file again, so keep top-level setup repeatable. [Test API](docs/fast.md)
+Save this file in your project and run `clot port`. Use `test.isolate.group` to share one fresh worker across several tests. Each worker imports the file again, so keep top-level setup repeatable. [Test API](docs/fast.md)
 
 ## Existing Node suites
 
-Run `clot --root ../app` to use your existing `node:test` files. The [runner guide](docs/runner.md) covers watch mode, worker timelines and flame graphs.
+If you used bare `clot` for `node:test`, switch to `clot node`. Existing `clot run` and `clot fast` scripts still work. The [runner guide](docs/runner.md) covers watch mode, worker timelines and flame graphs.
 
 [Benchmarks on eight public projects](BENCHMARKS.md#full-suite-runs) · [MIT license](LICENSE)

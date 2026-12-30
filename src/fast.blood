@@ -37,7 +37,7 @@ priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Cloc
         }
     }
     if !(out.status is .Code { code: 0 }) || payload.is_empty() {
-        std.sys.Stdio.eprintln("Clot fast did not complete (${out.status})")
+        std.sys.Stdio.eprintln("Clot did not complete (${out.status})")
         return 1
     }
     fast_report(o, payload, total, out.elapsed_ms)?

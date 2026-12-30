@@ -3,7 +3,7 @@
 let entries;
 let group;
 function validate(name) {
-  if (!entries) throw Error('Register tests while loading a file with clot fast');
+  if (!entries) throw Error('Register tests while loading a file with clot');
   if (typeof name !== 'string' || !name.trim()) throw TypeError('Expected a nonempty test name');
 }
 function callback(fn, count) {
@@ -57,7 +57,9 @@ exports.collect = async function collect(load) {
     entries = undefined;
   }
   if (!cases.length)
-    throw Error("No tests registered. Import { test } from 'clot' or use the node:test command.");
+    throw Error(
+      "No tests registered. Import { test } from 'clot' or run 'clot node' for node:test suites."
+    );
   return cases;
 };
 

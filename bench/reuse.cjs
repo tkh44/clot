@@ -35,7 +35,11 @@ async function openRunner(key, dir, files) {
   const start = performance.now();
   const child = spawn(
     watch ? bun : key === 'before' ? resolve(baseline) : bin,
-    watch ? ['test', '--watch'] : ['fast', '--session', '--json', ...args],
+    watch
+      ? ['test', '--watch']
+      : key === 'before'
+        ? ['fast', '--session', '--json']
+        : ['--json', ...args],
     { cwd: dir, env, stdio: ['pipe', 'pipe', 'pipe'] }
   );
   const exit = once(child, 'exit');

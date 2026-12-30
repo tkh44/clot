@@ -2,21 +2,23 @@
 
 ## Run an existing project
 
+Use `clot node` for tests importing `node:test`. Bare `clot` now runs tests importing `clot`. The original `clot run`, `clot watch` and `clot list` commands still work. Node-specific options such as `--engine` and `--profile` also select the Node runner when you omit the command.
+
 Set `--root` to a project with its dependencies installed. It defaults to the current directory. Keep the `native/` folder next to the executable for worker and profiling support.
 
 ```sh
 ./clot list --root ../app
-./clot --root ../app -j 8
-./clot --root ../app parser -t 'accepts unicode'
+./clot node --root ../app -j 8
+./clot node --root ../app parser -t 'accepts unicode'
 ./clot watch --root ../app parser --engine pool
-./clot --root ../app --engine pool --repeat 3 --profile profiles/parser --cpu parser
+./clot node --root ../app --engine pool --repeat 3 --profile profiles/parser --cpu parser
 ```
 
 Clot runs test files directly. If your package scripts build fixtures, start services or run other validations, keep those steps in your workflow.
 
 ## Discovery
 
-For `node:test`, Clot recursively finds `*.test.js`, `*.spec.js` and their `.cjs` and `.mjs` equivalents. [Fast mode](fast.md) adds TypeScript extensions. Both commands skip hidden entries, symlinks, `node_modules`, `build`, `dist`, `coverage` and `profiles`. An optional positional substring narrows the selection by relative path. Use `-t` for a test name regex.
+For `node:test`, Clot recursively finds `*.test.js`, `*.spec.js` and their `.cjs` and `.mjs` equivalents. [The Clot runner](fast.md) adds TypeScript extensions. Both commands skip hidden entries, symlinks, `node_modules`, `build`, `dist`, `coverage` and `profiles`. An optional positional substring narrows the selection by relative path. Use `-t` for a test name regex.
 
 ```sh
 ./clot list --root ../app --include 'packages/**/test/*.js' --exclude '**/fixtures/**'
@@ -45,7 +47,7 @@ Save project-specific choices in an optional `clot.json` at the project root. Th
 
 `include` and `exclude` match full paths relative to the root. Use `*` within a path segment and `**` for zero or more complete segments. Other characters are literal. The three scheduling settings match case-sensitive path substrings. Each setting has a repeatable CLI flag of the same name. CLI includes replace configured includes. Other flags add to the configured rules.
 
-Fast mode uses the same patterns. For `--fresh` and `--exclusive`, it starts a [new worker per file](fast.md#file-execution) in the same process.
+The Clot runner uses the same patterns. For `--fresh` and `--exclusive`, it starts a [new worker per file](fast.md#file-execution) in the same process.
 
 ## Choose an engine
 
@@ -104,9 +106,9 @@ If one file keeps the last worker busy, verify that its groups can run independe
 
 ```sh
 work=$(mktemp -d)
-./clot --root ../app --json > "$work/reference.json"
+./clot node --root ../app --json > "$work/reference.json"
 node native/split.cjs ../app "$work/reference.json" 'test/codec.test.js=3::parser' > "$work/plan.json"
-./clot --root ../app --engine shared --shards "$work/plan.json" -j 6 --repeat 3
+./clot node --root ../app --engine shared --shards "$work/plan.json" -j 6 --repeat 3
 ```
 
 Each `FILE=COUNT` argument balances top-level groups across 2–32 jobs using the reference timings. Append `::SUITE` to permit splitting that suite's direct children. The example opens the `parser` suite and keeps other top-level suites intact. Repeat the suffix for more suites, spelling nested names with spaces. The reference file must contain at least that many independent groups and no skipped or pending tests.
@@ -116,8 +118,8 @@ Each job loads the file again, so setup and teardown may execute multiple times.
 ## Profiles and reports
 
 ```sh
-./clot --root ../app --profile profiles/timing --repeat 3
-./clot --root ../app --engine pool --profile profiles/cpu --cpu parser --cpu codec
+./clot node --root ../app --profile profiles/timing --repeat 3
+./clot node --root ../app --engine pool --profile profiles/cpu --cpu parser --cpu codec
 ```
 
 Profile paths are relative to the invoking directory. Pick a new output directory for each invocation. Existing directories are refused.

@@ -1,25 +1,26 @@
-# Clot fast reference
+# Clot CLI reference
 
 ```sh
-clot fast [path substring] [--root DIR] [-t REGEX] [--list] [--json]
-clot fast --session [--reuse [-j N] [--recycle-mib N]]
-clot fast --pool [-j N]
-clot fast --isolate [--prewarm] [-j N]
+clot [path substring] [--root DIR] [-t REGEX] [--list] [--json]
+clot --session
+clot --reuse [-j N] [--recycle-mib N]
+clot --pool [-j N]
+clot --isolate [--prewarm] [-j N]
 ```
 
-`clot fast` starts one Node process. Each selected file registers its cases while the module loads. Cases run in registration order within a file. A file that registers no cases fails. Keep files that use other test APIs out of this selection. For tests importing `node:test`, use the [Node runner](runner.md).
+`clot` starts one Node process. Each selected file registers its cases while the module loads. Cases run in registration order within a file. A file that registers no cases fails. Keep files that use other test APIs out of this selection. For tests importing `node:test`, use [`clot node`](runner.md). The old `clot fast` command remains an alias for `clot`.
 
 ## Interactive reruns
 
 Start a session in your project and press Enter at the ready prompt. Edit a test or a dependency, then press Enter again. Type `q` and press Enter to exit.
 
 ```sh
-clot fast --session
+clot --session
 ```
 
 Each request discovers files again, reads `clot.json` and executes all selected cases. By default, Clot waits for Node to exit before reporting the result, then starts a fresh process for the next request. Top-level code runs on every request. One idle Node process waits between requests. The [latency measurements](../BENCHMARKS.md#clot-and-bun) include the time it takes to prepare.
 
-For editor integration, start `clot fast --session --json`. Wait for `{"ready":true}` on stdout, write `run` followed by a newline to stdin, then read one JSON report line. Wait for the next ready signal before requesting another run. Diagnostics use stderr. The timeout applies to Node startup and execution separately and excludes time waiting for input.
+For editor integration, start `clot --session --json`. Wait for `{"ready":true}` on stdout, write `run` followed by a newline to stdin, then read one JSON report line. Wait for the next ready signal before requesting another run. Diagnostics use stderr. The timeout applies to Node startup and execution separately and excludes time waiting for input.
 
 A failed assertion appears in the report and the session continues. Sending `q` or closing stdin returns the last run's status, initially zero. A timeout, missing report, empty file selection or abnormal Node exit ends the session. Treat EOF before a report as a failed request. The CLI rejects `--list` and `--verbose` in session mode.
 
@@ -29,7 +30,7 @@ Build the optional native host from the Clot checkout with a C++20 compiler and 
 
 ```sh
 ./native/build.sh
-./clot fast --session --reuse -j 6 --root /path/to/project
+./clot --reuse -j 6 --root /path/to/project
 ```
 
 Press Enter after each edit. Blood rediscovers the files and sends the plan to a persistent Node process. Each slot owns a V8 isolate and event loop. Start with one slot (the default) and use `-j 2` through `-j 16` for independent files. Files assigned to the same slot share an environment during a run. The JSON protocol above also works with `--reuse`.
@@ -43,7 +44,7 @@ Each isolate loads its own Node environment and project dependencies. Start with
 To reclaim memory sooner, lower the growth threshold with `--recycle-mib` (1–512). For example, use this command when running several sessions on one machine.
 
 ```sh
-clot fast --session --reuse --recycle-mib 128
+clot --reuse --recycle-mib 128
 ```
 
 The threshold applies to RSS growth across the entire Node host. It excludes the baseline and cannot cap peak memory during a run. Clot checks after each request, delivers the report, then starts the replacement before announcing readiness. A project that allocates more than the threshold on every run will restart every time. See [memory measurements](../BENCHMARKS.md#session-memory) and [edit timings](../BENCHMARKS.md#edit-to-result).
@@ -78,7 +79,7 @@ Fast mode has no test context, hooks, mocks or watch daemon.
 
 ## Isolated cases and groups
 
-A group accepts a synchronous registration function containing `test` and `test.skip` calls. Its tests may be asynchronous. Empty groups, nested isolation and asynchronous registration fail. Clot prefixes each member with the group name, as in `cache > read`. Use `clot fast -t '^cache > '` to run that group or `clot fast -t '^cache > read$'` for one member. Selecting a single member skips the other callbacks, including earlier cases. Give each test the setup it needs.
+A group accepts a synchronous registration function containing `test` and `test.skip` calls. Its tests may be asynchronous. Empty groups, nested isolation and asynchronous registration fail. Clot prefixes each member with the group name, as in `cache > read`. Use `clot -t '^cache > '` to run that group or `clot -t '^cache > read$'` for one member. Selecting a single member skips the other callbacks, including earlier cases. Give each test the setup it needs.
 
 Clot waits for the isolated case or group before continuing the file. The new worker inherits the invocation's environment. It imports the file again to recreate closures, checks registration at the requested position and executes the matching callbacks. **Top-level code and registration functions run again.** Keep them repeatable and put external side effects inside tests. Prefer `--fresh TEXT` for a whole file with expensive setup.
 
@@ -110,7 +111,7 @@ Workers share the OS process, filesystem and external services. Run trusted code
 
 ## Reports and exit status
 
-`--timeout-ms N` sets a deadline for the entire fast run, including worker startup. The default is 120000 ms. `--verbose` forwards captured standard output to standard error. `--json` writes totals for `files`, `passed`, `failed` and `skipped` plus `rows` in plan order. Each row identifies the file and contains case names and outcomes or a file error.
+`--timeout-ms N` sets a deadline for the entire run, including worker startup. The default is 120000 ms. `--verbose` forwards captured standard output to standard error. `--json` writes totals for `files`, `passed`, `failed` and `skipped` plus `rows` in plan order. Each row identifies the file and contains case names and outcomes or a file error.
 
 | Exit code | Meaning |
 | --- | --- |

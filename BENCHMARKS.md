@@ -31,7 +31,7 @@ The [benchmark](bench/fast.cjs) starts each CLI from a fixture directory and sto
 Each workload uses matched ESM files with the runner's registration API and the same Node strict assertions. The first two workloads check integer arithmetic. Each catalog test filters and sorts 24,000 rows and checks the top ten. Workers that share a module cache can reuse the catalog. Each isolated file initializes it again.
 
 - **Node** runs as plain `node --test` with its default concurrency and reporter. The shared run adds `--test-isolation=none`. The six-process run uses `--test-concurrency=6 --test-reporter=tap`.
-- **Clot** runs as `clot fast`. The pool reuses up to six workers. The isolated run gives each file a fresh worker with up to six active at once.
+- **Clot** runs as `clot` (formerly `clot fast`). The pool reuses up to six workers. The isolated run gives each file a fresh worker with up to six active at once.
 - **Vitest** runs as `vitest run`. The two additional runs use the threads pool and dot reporter, with either one worker and isolation off or up to six workers and isolation on.
 - **Jest** runs native ESM via Node's `--experimental-vm-modules` with transforms disabled. **Mocha** receives the file glob `*.test.mjs`. **uvu** receives the fixture directory and a filename pattern.
 - **Bun** runs `bun test` using its own runtime. The other runners execute tests on Node.

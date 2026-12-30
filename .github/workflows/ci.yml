@@ -36,8 +36,8 @@ jobs:
           ./native/build.sh
       - name: Exercise fast mode and all node:test engines
         run: |
-          ./clot fast --root examples/fast
-          ./clot fast --root examples/isolation
+          ./clot --root examples/fast
+          ./clot --root examples/isolation
           node --test test/*.test.cjs
           node bench/run.cjs
           npm ci --prefix bench/runners --ignore-scripts

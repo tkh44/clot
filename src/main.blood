@@ -2,38 +2,44 @@ namespace clot
 
 priv const HELP: str = """
 Clot  •  Run JavaScript and TypeScript tests
-clot fast [path substring] [--session [--reuse]] [--pool | --isolate [--prewarm]] [-j N] [-t REGEX] [--list] [--json]
-  fast                run tests importing { test, expect } from 'clot' in one Node process
-  --session           prepare a fresh Node process for each Enter or run line
-  --reuse             keep native isolates between session runs (-j 1–16, default 1)
-  --recycle-mib N     replace a --reuse host after N MiB of RSS growth (default 512)
-  --pool              reuse one worker per slot across files (fast only)
-  --isolate           fresh Node worker and V8 isolate per file (fast only)
-  --prewarm           prepare up to 2 extra workers ahead of time (requires --isolate)
-  --list              list JavaScript and TypeScript files without running (fast only)
+clot [path substring] [options]
 
-Run and profile node:test suites
-clot [run|list|watch] [path substring] [options]
+  clot                  run all Clot tests
+  clot port             run files whose paths contain "port"
+  clot -t 'handles'     run matching test names
+  clot --reuse          press Enter to rerun in a warm native host
+  clot node             run existing node:test suites
+
   --root PATH         project directory (default current directory)
-  -t REGEX            select Node test names
+  -t REGEX            filter test names
   -j N                maximum concurrent jobs (1–256)
-  --changed           watch affected imports and tests (shared engine)
-  --related FILE      follow literal filename references in JavaScript
+  --list              show matching files without running tests
+  --session           press Enter to rerun in a fresh Node process
+  --reuse             keep native isolates between runs (-j 1–16, default 1)
+  --recycle-mib N     replace a --reuse host after N MiB of RSS growth (1–512)
+  --pool              reuse one worker per slot across files
+  --isolate           fresh Node worker and V8 isolate per file
+  --prewarm           prepare up to 2 extra workers (requires --isolate)
   --include GLOB      replace default test patterns (repeatable)
   --exclude GLOB      exclude matching paths (repeatable)
   --first TEXT        prioritize matching paths on the first round
   --exclusive TEXT    run matching paths alone after the parallel queue
   --fresh TEXT        keep matching paths out of persistent workers
+  --timeout-ms N      worker response deadline (default 120000)
+  --verbose           show captured output for passing jobs
+  --json              print a JSON plan or one report per round
+
+Run and profile node:test suites
+clot node|list|watch [path substring] [options]
+  --changed           watch affected imports and tests (shared engine)
+  --related FILE      follow literal filename references in JavaScript
   --engine NAME       fresh (default), pool, embedded or shared (reuse threads across files)
   --shards FILE       use a reviewed split plan with the shared engine
   --resident N        cap persistent workers on mixed plans (0–16, default 6)
   --repeat N          run N times, stop on failure
-  --timeout-ms N      worker response deadline (default 120000)
   --profile DIR       write an offline HTML report and traces to a new directory
   --cpu TEXT          sample matching paths ('*' for all, requires --profile)
-  --verbose           show captured output for passing jobs
-  --json              print a JSON plan or one report per round
-Finds *.test.* and *.spec.* files with js, cjs or mjs extensions.
+Finds *.test.* and *.spec.* JavaScript files. Clot tests also support TypeScript.
 Repeat --first, --exclusive, --fresh or --cpu to match additional paths.
 """
 
@@ -68,9 +74,13 @@ priv struct Options {
 priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
     let o = Options { jobs: std.num.clamp(cpus / 2, 1, 16) }
     let explicit_jobs = false
+    let implicit = true
+    let node_options = false
+    o.action = "fast"
     let i: u64 = 0
-    if args.len() > 0 && (args[0] == "fast" || args[0] == "list" || args[0] == "watch" || args[0] == "run") {
-        o.action = args[0].clone()
+    if args.len() > 0 && (args[0] == "node" || args[0] == "fast" || args[0] == "list" || args[0] == "watch" || args[0] == "run") {
+        implicit = false
+        o.action = if args[0] == "node" { "run" } else { args[0].clone() }
         i += 1
     }
     while i < args.len() {
@@ -81,13 +91,19 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
             return .Some(move o)
         }
         if o.action == "fast" {
-            if flag == "--reuse" { o.reuse = true; continue }
+            if flag == "--reuse" { o.session = true; o.reuse = true; continue }
             if flag == "--session" { o.session = true; continue }
             if flag == "--pool" { o.pool = true; continue }
             if flag == "--isolate" { o.isolate = true; continue }
             if flag == "--prewarm" { o.prewarm = true; continue }
             if flag == "--list" { o.listing = true; continue }
-            if flag == "--engine" || flag == "--resident" || flag == "--related" { return .None }
+            // Older node:test scripts omit the command. Inspect flags only,
+            // never values such as a test pattern named "--engine".
+            if flag == "--engine" || flag == "--resident" || flag == "--related" ||
+                flag == "--profile" || flag == "--cpu" || flag == "--repeat" || flag == "--shards" {
+                if !implicit { return .None }
+                node_options = true
+            }
         }
         if flag == "--changed" { o.changed = true; continue }
         if flag == "--verbose" { o.verbose = true; continue }
@@ -140,10 +156,14 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
         }
         i += 1
     }
+    if node_options {
+        if o.session || o.listing || o.isolate || o.pool || o.prewarm { return .None }
+        o.action = "run"
+    }
     if !o.reuse && o.recycle_mib != 0 { return .None }
     if o.reuse {
         if o.recycle_mib == 0 { o.recycle_mib = 512 }
-        if !o.session || o.pool || o.isolate || o.jobs > 16 { return .None }
+        if o.pool || o.isolate || o.jobs > 16 { return .None }
         if !explicit_jobs { o.jobs = 1 }
     }
     if o.session && (o.listing || o.verbose) { return .None }
