@@ -2,11 +2,11 @@
 
 A fast JavaScript and TypeScript test runner built in [Blood](https://github.com/anomalyco/blood).
 
-Clot ran **288 tests in 23 ms**. The same tests took **93 ms** with plain `node --test` and **41 ms** with Node's file isolation turned off.
+In our [seven-runner comparison](BENCHMARKS.md#fast-mode), Clot ran **288 tests in 23 ms**. The same tests took **93 ms** with plain `node --test` and **41 ms** with Node's file isolation turned off.
 
 ![Median times in milliseconds for 288 tests. Bun 6, Clot 23, uvu 31, Node shared 41, Mocha 65, node --test 93, Vitest 246, Jest 364.](docs/speed.svg)
 
-Median of 13 runs from launch to exit on a Ryzen 9 9950X3D. These small JavaScript tests share one environment in Clot. Node isolates files by default. Bun uses its own runtime. [All three workloads and runner settings](BENCHMARKS.md#fast-mode)
+Median of 13 runs from launch to exit on a Ryzen 9 9950X3D. These small JavaScript tests share one environment in Clot. Node isolates files by default. Bun uses its own runtime. [Before and after startup tuning](BENCHMARKS.md#clot-and-bun)
 
 ## Try it
 
@@ -19,6 +19,8 @@ clot fast --root examples/fast
 ```
 
 For TypeScript, run `npm ci --ignore-scripts` in the same checkout to install Oxc.
+
+For repeated runs, start [`clot fast --session`](docs/fast.md#interactive-reruns) and press Enter after each edit. Clot starts the next Node process while you work.
 
 ## Isolate one test
 

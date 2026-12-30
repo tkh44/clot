@@ -4,7 +4,7 @@
 
 ![Median CLI times for seven runners and six additional configurations](docs/fast.svg)
 
-We ran 13 configurations on Linux x86-64 with a Ryzen 9 9950X3D and 32 logical CPUs available. Each number is the median of 13 fresh CLI invocations. The order rotated so each configuration ran first once per workload. Filesystem and tool caches could be warm.
+At [6981f9e](https://github.com/tkh44/clot/commit/6981f9e) we ran 13 configurations on Linux x86-64 with a Ryzen 9 9950X3D and 32 logical CPUs available. Each number is the median of 13 fresh CLI invocations. The order rotated so each configuration ran first once per workload. Filesystem and tool caches could be warm.
 
 Before timing, each runner wrote every completed case name to disk. The harness verified the full list including duplicates, then removed that instrumentation. Each timed run had to exit successfully with the expected pass count. [Raw trials](bench/results/fast.json)
 
@@ -50,6 +50,47 @@ node bench/fast.cjs --extended > fast-local.json
 ```
 
 Use `ROUNDS=1` for a smoke test. Running `node bench/fast.cjs` without `--extended` skips Jest, Mocha and Bun and needs only the root install.
+
+## Clot and Bun
+
+Bun won all three fresh-launch comparisons. Most of the one-file gap was already visible with an empty script. Running `empty.mjs` took **2.08 ms** with Bun and **12.34 ms** with Node. Blood took **0.93 ms** to start Clot and list one file. These are independent process measurements. They include shutdown and cannot be added up as phases of a run.
+
+Bun [builds its test runner into the runtime](https://bun.sh/docs/test) and runs files in a shared process by default. It uses [JavaScriptCore](https://bun.sh/docs/runtime). Clot also shares one environment by default, but launches Node and loads its JavaScript runner. The measurements include the full runtime, loader and process overhead of each command.
+
+### Fresh launches
+
+![Clot before and after tuning, compared with a fresh Bun launch](docs/launch.svg)
+
+In a separate diagnostic run with Node's `--trace-gc`, each of 12 runs of the 24-file fixture triggered one young-generation collection. Seven pauses exceeded 3 ms. With `--min-semi-space-size=4`, all 12 runs completed without that collection. This setting gives V8 more initial space for short-lived objects and can increase memory use per isolate.
+
+The median for 24 files fell **12.2%**, from 22.24 to 19.53 ms. The tuned CLI finished sooner in 20 of 24 paired runs. The one-file median changed by 0.04 ms. The catalog median increased by 0.40 ms. Tracing was off for the charts.
+
+### Rerunning after an edit
+
+[Session mode](docs/fast.md#interactive-reruns) starts a fresh Node process while you edit. The first ready signal arrived 13.93–14.60 ms after launch across the three sessions. The **Clot ready** bars start when the client sends `run` and end when it receives the complete JSON report after Node exits. The two **fresh** bars include CLI startup.
+
+![Request time after Node is ready, alongside launch-to-exit times for Clot and Bun](docs/session.svg)
+
+| Workload | Request to result | Result to next ready signal |
+| --- | ---: | ---: |
+| One file | 2.42 ms | 13.80 ms |
+| 24 files | 6.27 ms | 13.89 ms |
+| Catalog | 43.62 ms | 13.20 ms |
+
+The ready session answered the one-file request sooner than a fresh Bun launch in all 24 pairs. Back-to-back requests also pay for the next process to start. This comparison measures Bun's command line only. Bun watch mode has a different lifecycle.
+
+### Reproduce the latency measurements
+
+The [harness](bench/latency.cjs) uses the same fixtures as the runner comparison above. We measured 24 rotations on the same workstation with Bun 1.5.0, Node 26.15.1 and Blood 0.0.25. Each fresh CLI verified the complete case list in an untimed run and the pass count on every timed run. Session mode checked every case name and count on every request. [Recorded trials](bench/results/latency.json)
+
+Run from a full checkout with both sets of dependencies installed as described above. The earlier executable needs its own matching `native/` directory.
+
+```sh
+git worktree add --detach ../clot-before 6981f9e
+(cd ../clot-before && blood build --release clot.main -o ./clot)
+blood build --release clot.main -o ./clot
+node bench/latency.cjs ../clot-before/clot > latency-local.json
+```
 
 ## Worker startup
 

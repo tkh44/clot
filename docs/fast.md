@@ -8,6 +8,20 @@ clot fast --isolate [--prewarm] [-j N]
 
 `clot fast` starts one Node process. Each selected file registers its cases while the module loads. Cases run in registration order within a file. A file that registers no cases fails. Keep files that use other test APIs out of this selection. For tests importing `node:test`, use the [Node runner](runner.md).
 
+## Interactive reruns
+
+Start a session in your project and press Enter at the ready prompt. Edit a test or a dependency, then press Enter again. Type `q` and press Enter to exit.
+
+```sh
+clot fast --session
+```
+
+Each request discovers files again, reads `clot.json` and executes all selected cases. Clot waits for Node to exit before reporting the result, then starts a fresh process for the next request. Top-level code runs on every request. One idle Node process waits between requests. The [latency measurements](../BENCHMARKS.md#clot-and-bun) include the time it takes to prepare.
+
+For editor integration, start `clot fast --session --json`. Wait for `{"ready":true}` on stdout, write `run` followed by a newline to stdin, then read one JSON report line. Wait for the next ready signal before requesting another run. Diagnostics use stderr. The timeout applies to Node startup and execution separately and excludes time waiting for input.
+
+A failed assertion appears in the report and the session continues. Sending `q` or closing stdin returns the last run's status, initially zero. A timeout, missing report, empty file selection or abnormal Node exit ends the session. Treat EOF before a report as a failed request. The CLI rejects `--list` and `--verbose` in session mode.
+
 ## Test API
 
 Clot resolves `'clot'` for both ESM and CommonJS at runtime. For editor support, run `npm install --save-dev /path/to/clot` in the project under test to use the [type declarations](../native/api.d.ts).

@@ -165,7 +165,16 @@ async function runWorker() {
 }
 
 async function main() {
-  const [token, filter, slots, mode, ...jobs] = process.argv.splice(2);
+  let [token, filter, slots, mode, ...jobs] = process.argv.splice(2);
+  if (jobs[0] === '--standby') {
+    // Initialize ESM and Clot's CommonJS bridge before receiving any test paths.
+    await Promise.all([import('clot'), import('node:assert/strict')]);
+    process.stdout.write(token + ' ready\n');
+    const paths = require('node:fs').readFileSync(0, 'utf8');
+    if (!paths) return;
+    jobs = JSON.parse(paths);
+    token += ' ';
+  }
   const prewarm = jobs[0] === '--prewarm';
   if (prewarm) jobs.shift();
   const pattern = filter ? new RegExp(filter) : null;

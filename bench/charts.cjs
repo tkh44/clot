@@ -353,3 +353,53 @@ function startupComparison() {
   );
 }
 startupComparison();
+
+function latencyComparison() {
+  const { rounds, workloads } = require('./results/latency.json');
+  const groups = [
+    ['single', '12 tests · 1 file'],
+    ['tiny', '288 tests · 24 files'],
+    ['catalog', '72 catalog queries · 6 files'],
+  ];
+  const fresh = [
+    ['before', 'Clot before', muted],
+    ['after', 'Clot after', mint],
+    ['bun', 'Bun', lilac],
+  ];
+  const ready = [
+    ['after', 'Clot fresh', muted],
+    ['session', 'Clot ready', mint],
+    ['bun', 'Bun fresh', lilac],
+  ];
+  function draw(file, title, series) {
+    const parts = [
+      label(36, 59, title, 42, ink, 'start', 700),
+      label(
+        36,
+        105,
+        `${rounds} runs · Median time in ms · Each group has its own scale`,
+        29,
+        muted
+      ),
+    ];
+    for (const [index, [id, name]] of groups.entries()) {
+      const top = 135 + index * 272;
+      const { samples } = workloads[id];
+      const max = Math.max(...series.map(([key]) => median(samples[key])));
+      parts.push(box(36, top, 928, 2, rule), label(36, top + 50, name, 35, ink, 'start', 600));
+      for (const [i, [key, caption, color]] of series.entries()) {
+        const y = top + 110 + i * 62;
+        const time = median(samples[key]);
+        parts.push(
+          label(36, y, caption, 36, color, 'start', 600),
+          box(294, y - 27, (470 * time) / max, 27, color, 4),
+          label(964, y, time.toFixed(2) + ' ms', 36, color, 'end', 600)
+        );
+      }
+    }
+    writeChart(file, title, 953, 'Lower is faster. Bars start at zero within each group.', parts);
+  }
+  draw('launch.svg', 'Fresh CLI launches', fresh);
+  draw('session.svg', 'After Node is ready', ready);
+}
+latencyComparison();

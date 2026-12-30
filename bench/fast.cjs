@@ -110,8 +110,8 @@ ${runner === 'uvu' ? 'test.run();' : ''}
     writeFileSync(join(cwd, 'part-' + i + '.test.mjs'), source);
   }
 }
-function trial(cwd, runner, total) {
-  const [exe, ...args] = commands[runner];
+function trial(cwd, runner, total, command = commands[runner]) {
+  const [exe, ...args] = command;
   const start = performance.now();
   const r = spawnSync(exe, args, {
     cwd,
@@ -160,12 +160,15 @@ function compare(workload, files, tmp) {
   console.error(workload, medianMs);
   results.workloads[workload] = { files, total, medianMs, samples };
 }
-for (const [id, files] of Object.entries(workloads)) {
-  const tmp = mkdtempSync(join(root, '.clot-bench-'));
-  try {
-    compare(id, files, tmp);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
+module.exports = { root, bin, env, workloads, catalog, prepare, trial, median };
+if (require.main === module) {
+  for (const [id, files] of Object.entries(workloads)) {
+    const tmp = mkdtempSync(join(root, '.clot-bench-'));
+    try {
+      compare(id, files, tmp);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   }
+  console.log(JSON.stringify(results, null, 2));
 }
-console.log(JSON.stringify(results, null, 2));

@@ -12,6 +12,7 @@ priv struct FastCounts {
 // entry, so spaces and shell metacharacters need no escaping.
 priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, NotFound } {
+    if o.session { return fast_session(o)? }
     let jobs: Vec<Job> = []
     let solo: Vec<Job> = []
     plan(o, sources(o)?, mut jobs, mut solo)?
@@ -21,22 +22,10 @@ priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Cloc
         print_plan(jobs, solo, o.json)?
         return 0
     }
-    let cmd = std.sys.command("node")
-    let dir = std.path.parent(std.sys.Process.self_path()?)?
-    std.sys.in_dir(mut cmd, o.root)
-    std.sys.timeout(mut cmd, o.timeout_ms * 1_000_000)
     let token = "__CLOT_FAST_${std.sys.Clock.now()}__"
-    std.sys.arg(mut cmd, std.path.join(dir, "native/fast.cjs"))
-    std.sys.arg(mut cmd, token)
-    std.sys.arg(mut cmd, o.pattern)
-    std.sys.arg(mut cmd, "${o.jobs}")
-    std.sys.arg(mut cmd, if o.json { "json" } else { "summary" })
-    if o.prewarm { std.sys.arg(mut cmd, "--prewarm") }
-    for job in jobs {
-        let mode = if o.isolate || job.fresh { "i" } else if o.pool { "p" } else { "s" }
-        std.sys.arg(mut cmd, "$mode${job.label}")
-    }
-    for job in solo { std.sys.arg(mut cmd, "x${job.label}") }
+    let cmd = fast_command(o, token)?
+    std.sys.timeout(mut cmd, o.timeout_ms * 1_000_000)
+    for arg in fast_paths(o, jobs, solo) { std.sys.arg(mut cmd, arg) }
     let out = std.sys.Process.run_status(cmd)?
     if !out.stderr.is_empty() { std.sys.Stdio.eprintln(out.stderr) }
     // An exit(0) or unresolved promise can end Node without finishing the run.
@@ -51,6 +40,37 @@ priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Cloc
         std.sys.Stdio.eprintln("Clot fast did not complete (${out.status})")
         return 1
     }
+    fast_report(o, payload, total, out.elapsed_ms)?
+}
+
+priv fn fast_command(o: Options, token: str) -> std.sys.Command needs { std.sys.Process }
+    fails { std.sys.IoError, NotFound } {
+    let cmd = std.sys.command("node")
+    let dir = std.path.parent(std.sys.Process.self_path()?)?
+    std.sys.in_dir(mut cmd, o.root)
+    // Let the initial module graph fit before the first young-generation GC.
+    std.sys.arg(mut cmd, "--min-semi-space-size=4")
+    std.sys.arg(mut cmd, std.path.join(dir, "native/fast.cjs"))
+    std.sys.arg(mut cmd, token)
+    std.sys.arg(mut cmd, o.pattern)
+    std.sys.arg(mut cmd, "${o.jobs}")
+    std.sys.arg(mut cmd, if o.json { "json" } else { "summary" })
+    move cmd
+}
+
+priv fn fast_paths(o: Options, jobs: Vec<Job>, solo: Vec<Job>) -> Vec<str> {
+    let args: Vec<str> = []
+    if o.prewarm { args.push("--prewarm") }
+    for job in jobs {
+        let mode = if o.isolate || job.fresh { "i" } else if o.pool { "p" } else { "s" }
+        args.push("$mode${job.label}")
+    }
+    for job in solo { args.push("x${job.label}") }
+    move args
+}
+
+priv fn fast_report(o: Options, payload: str, total: u64, ms: u64) -> u8
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
     let counts = std.json.decode<FastCounts>(payload) catch {
         std.json.Bad { .. } => fail std.sys.io(.Invalid, "invalid fast summary"),
     }
@@ -58,9 +78,50 @@ priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Cloc
     if o.json { std.sys.Stdio.write_out("$payload\n")? }
     else {
         let unit = if total == 1 { "file" } else { "files" }
-        std.sys.Stdio.eprintln("Clot  ·  ${out.elapsed_ms} ms  ·  $total $unit  ·  ${counts.passed} passed  ·  ${counts.failed} failed  ·  ${counts.skipped} skipped")
+        std.sys.Stdio.eprintln("Clot  ·  ${ms} ms  ·  $total $unit  ·  ${counts.passed} passed  ·  ${counts.failed} failed  ·  ${counts.skipped} skipped")
     }
     if counts.failed > 0 { return 1 }
     if counts.passed == 0 && counts.skipped == 0 { std.sys.Stdio.eprintln("No matching tests"); return 2 }
     0
+}
+
+// One disposable host per request. The idle time between requests belongs
+// to the caller and must not consume the test timeout.
+priv fn fast_session(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, NotFound } {
+    let input = std.io.StdinLineReader.new(std.io.Options.bounded(64))
+    let last: u8 = 0
+    loop {
+        let token = "__CLOT_SESSION_${std.sys.Clock.now()}__"
+        let cmd = fast_command(o, token)?
+        std.sys.arg(mut cmd, "--standby")
+        let opts = std.sys.SpawnOptions.piped()
+        opts.stderr = .Inherit
+        let child = std.sys.spawn_io(cmd, opts)?
+        defer child.abort()
+        let timeout = o.timeout_ms * 1_000_000
+        let ready = read_frame(mut child, token, timeout, "Node startup", "Node startup failed")?
+        if ready != "ready" { fail std.sys.io(.Invalid, "invalid ready signal") }
+        if o.json { std.sys.Stdio.write_out("{\"ready\":true}\n")? }
+        else { std.sys.Stdio.eprintln("Ready · Enter to run, q to quit") }
+        let line = input.next_line() catch {
+            std.io.TooLong { .. } => fail std.sys.io(.Invalid, "session command too long"),
+            _ => ?,
+        }
+        let .Some(key) = line else { return last }
+        if key == "q" { return last }
+        if key != "" && key != "run" { std.sys.Stdio.eprintln("Expected run or q"); return 2 }
+        let start = std.sys.Clock.now()
+        let jobs: Vec<Job> = []
+        let solo: Vec<Job> = []
+        plan(o, sources(o)?, mut jobs, mut solo)?
+        let total = jobs.len() + solo.len()
+        if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
+        child.write_all(std.json.encode(fast_paths(o, jobs, solo)))?
+        child.close_stdin()
+        let .Some(status) = child.wait_within(timeout)? else { fail std.sys.io(.TimedOut, "session run") }
+        if !(status is .Code { code: 0 }) { std.sys.Stdio.eprintln("Node exited with $status"); return 1 }
+        let payload = read_frame(mut child, token, timeout, "session report", "missing session report")?
+        last = fast_report(o, payload, total, (std.sys.Clock.now() - start) / 1_000_000)?
+    }
 }

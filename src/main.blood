@@ -2,8 +2,9 @@ namespace clot
 
 priv const HELP: str = """
 Clot  •  Run JavaScript and TypeScript tests
-clot fast [path substring] [--pool | --isolate [--prewarm]] [-j N] [-t REGEX] [--list] [--json]
+clot fast [path substring] [--session] [--pool | --isolate [--prewarm]] [-j N] [-t REGEX] [--list] [--json]
   fast                run tests importing { test, expect } from 'clot' in one Node process
+  --session           prepare a fresh Node process for each Enter or run line
   --pool              reuse one worker per slot across files (fast only)
   --isolate           fresh Node worker and V8 isolate per file (fast only)
   --prewarm           prepare up to 2 extra workers ahead of time (requires --isolate)
@@ -49,6 +50,7 @@ priv struct Options {
     cpu: Vec<str> = [],
     repeat: u64 = 1,
     timeout_ms: u64 = 120000,
+    session: bool = false,
     pool: bool = false,
     isolate: bool = false,
     prewarm: bool = false,
@@ -74,6 +76,7 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
             return .Some(move o)
         }
         if o.action == "fast" {
+            if flag == "--session" { o.session = true; continue }
             if flag == "--pool" { o.pool = true; continue }
             if flag == "--isolate" { o.isolate = true; continue }
             if flag == "--prewarm" { o.prewarm = true; continue }
@@ -126,6 +129,7 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
         }
         i += 1
     }
+    if o.session && (o.listing || o.verbose) { return .None }
     if o.pool && o.isolate { return .None }
     if o.prewarm && !o.isolate { return .None }
     if o.changed && (o.engine != "shared" || o.action != "watch" || !o.related.is_empty()) { return .None }

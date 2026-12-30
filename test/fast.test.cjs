@@ -12,8 +12,9 @@ function fixture(t) {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   delete env.CLOT_MAP;
-  function run(...args) {
+  function invoke(input, ...args) {
     const result = spawnSync(join(__dirname, '../clot'), ['fast', '--root', root, ...args], {
+      input,
       encoding: 'utf8',
       env,
       timeout: 15000,
@@ -21,12 +22,13 @@ function fixture(t) {
     assert.ifError(result.error);
     return result;
   }
+  const run = (...args) => invoke(undefined, ...args);
   function report(status, ...args) {
     const r = run('--json', ...args);
     assert.equal(r.status, status, r.stderr);
     return JSON.parse(r.stdout);
   }
-  return { write: (file, source) => writeFileSync(join(root, file), source), run, report };
+  return { write: (file, source) => writeFileSync(join(root, file), source), run, report, invoke };
 }
 
 test('one-process API, discovery, promises, filtering and machine-readable output', (t) => {
@@ -348,4 +350,59 @@ test('incomplete pool batches and late exceptions never pass', (t) => {
     assert.equal(r.files, 2);
     assert.ok(r.failed > 0);
   }
+});
+
+test('a ready session rediscovers files, reloads imports and recovers from a failed test', (t) => {
+  const { write, invoke } = fixture(t);
+  write('value.mjs', 'export default 1;');
+  write(
+    'one.test.mjs',
+    `
+   import {test,expect} from 'clot';
+   import value from './value.mjs';
+   import {writeFileSync} from 'node:fs';
+   console.log('extra output');
+   test('state',()=>{
+     expect(globalThis.previous).toBe(undefined);
+     globalThis.previous=true;
+     writeFileSync('value.mjs','export default 2;');
+     writeFileSync('two.test.cjs',"require('clot').test('added',()=>{})");
+     expect(value).toBe(2);
+   });
+ `
+  );
+  const r = invoke('run\n\nq\n', '--session', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const [ready, first, again, second, end] = r.stdout.trim().split('\n').map(JSON.parse);
+  assert.deepEqual([ready, again, end], [{ ready: true }, { ready: true }, { ready: true }]);
+  assert.equal(first.files, 1);
+  assert.equal(first.failed, 1);
+  assert.deepEqual(
+    second.rows.map((row) => row.file),
+    ['one.test.mjs', 'two.test.cjs']
+  );
+  assert.equal(second.passed, 2);
+  assert.equal(second.failed, 0);
+});
+
+test('sessions wait for exit and reject incomplete reports and timeouts', (t) => {
+  const { write, invoke } = fixture(t);
+  const run = (...flags) => invoke('run\nq\n', '--session', '--json', ...flags);
+  for (const body of [
+    'process.exit(0)',
+    'setImmediate(()=>{throw Error("late")})',
+    'new Promise(()=>{})',
+  ]) {
+    write('bad.test.cjs', "require('clot').test('oops',()=>" + body + ')');
+    const r = run();
+    assert.notEqual(r.status, 0);
+    assert.equal(r.stdout.trim(), '{"ready":true}');
+  }
+  write('bad.test.cjs', "require('clot').test('loop',()=>{while(true){}})");
+  assert.equal(run('--timeout-ms', '250').status, 2);
+  write('bad.test.cjs', "require('clot').test('fail',()=>{throw Error('no')})");
+  assert.equal(run().status, 1);
+  assert.equal(run('--list').status, 2);
+  assert.equal(run('--verbose').status, 2);
+  assert.equal(invoke('q\n', '--session').status, 0);
 });
