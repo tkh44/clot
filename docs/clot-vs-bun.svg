@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="910" viewBox="0 0 1000 910" role="img" aria-labelledby="title desc">
+<title id="title">Clot vs Bun</title><desc id="desc">Median time in milliseconds from editing a test to receiving a result. Fresh commands include startup and exit. Warm sessions are already running.</desc>
+<rect x="0" y="0" width="1000.00" height="910" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="36" y="62" font-size="48" fill="#f2f4f8" text-anchor="start" font-weight="700">Clot vs Bun</text>
+<text x="963" y="58" font-size="29" fill="#a6afbf" text-anchor="end" font-weight="400">Median milliseconds  ·  Lower is faster</text>
+<rect x="36" y="90" width="928.00" height="2" rx="0" fill="#323a45"/>
+<text x="36" y="212" font-size="26" fill="#a6afbf" text-anchor="start" font-weight="700">WARM RERUNS</text>
+<rect x="36" y="507" width="928.00" height="2" rx="0" fill="#323a45"/>
+<text x="36" y="550" font-size="26" fill="#a6afbf" text-anchor="start" font-weight="700">FRESH PROCESS</text>
+<rect x="36" y="827" width="928.00" height="2" rx="0" fill="#323a45"/>
+<text x="36" y="877" font-size="27" fill="#a6afbf" text-anchor="start" font-weight="400">162 edits per row and workload  ·  Each column has its own scale</text>
+<text x="36" y="290" font-size="34" fill="#65ddbc" text-anchor="start" font-weight="600">Clot · 1 isolate</text>
+<text x="36" y="370" font-size="34" fill="#65ddbc" text-anchor="start" font-weight="600">Clot · 6 isolates</text>
+<text x="36" y="450" font-size="34" fill="#a6b6ff" text-anchor="start" font-weight="600">Bun watch</text>
+<text x="36" y="610" font-size="34" fill="#65ddbc" text-anchor="start" font-weight="600">Clot CLI</text>
+<text x="36" y="690" font-size="34" fill="#a6b6ff" text-anchor="start" font-weight="600">Bun CLI</text>
+<text x="36" y="770" font-size="34" fill="#a6b6ff" text-anchor="start" font-weight="600">Bun · 6 workers</text>
+<text x="448" y="145" font-size="33" fill="#f2f4f8" text-anchor="middle" font-weight="700">12 tests</text>
+<text x="448" y="183" font-size="26" fill="#a6afbf" text-anchor="middle" font-weight="400">1 file</text>
+<text x="368" y="290" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">0.69</text>
+<rect x="368" y="305" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="305" width="6.80" height="10" rx="4" fill="#65ddbc"/>
+<text x="368" y="370" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">0.64</text>
+<rect x="368" y="385" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="385" width="6.28" height="10" rx="4" fill="#65ddbc"/>
+<text x="368" y="450" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">3.58</text>
+<rect x="368" y="465" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="465" width="35.34" height="10" rx="4" fill="#a6b6ff"/>
+<text x="368" y="610" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">16.22</text>
+<rect x="368" y="625" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="625" width="160.00" height="10" rx="4" fill="#65ddbc"/>
+<text x="368" y="690" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">3.25</text>
+<rect x="368" y="705" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="705" width="32.03" height="10" rx="4" fill="#a6b6ff"/>
+<text x="368" y="770" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">3.22</text>
+<rect x="368" y="785" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="368" y="785" width="31.79" height="10" rx="4" fill="#a6b6ff"/>
+<text x="663" y="145" font-size="33" fill="#f2f4f8" text-anchor="middle" font-weight="700">288 tests</text>
+<text x="663" y="183" font-size="26" fill="#a6afbf" text-anchor="middle" font-weight="400">24 files</text>
+<text x="583" y="290" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">2.04</text>
+<rect x="583" y="305" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="305" width="16.15" height="10" rx="4" fill="#65ddbc"/>
+<text x="583" y="370" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">1.36</text>
+<rect x="583" y="385" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="385" width="10.79" height="10" rx="4" fill="#65ddbc"/>
+<text x="583" y="450" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">5.21</text>
+<rect x="583" y="465" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="465" width="41.17" height="10" rx="4" fill="#a6b6ff"/>
+<text x="583" y="610" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">20.23</text>
+<rect x="583" y="625" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="625" width="160.00" height="10" rx="4" fill="#65ddbc"/>
+<text x="583" y="690" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">4.82</text>
+<rect x="583" y="705" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="705" width="38.09" height="10" rx="4" fill="#a6b6ff"/>
+<text x="583" y="770" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">6.74</text>
+<rect x="583" y="785" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="583" y="785" width="53.28" height="10" rx="4" fill="#a6b6ff"/>
+<text x="878" y="145" font-size="33" fill="#f2f4f8" text-anchor="middle" font-weight="700">72 queries</text>
+<text x="878" y="183" font-size="26" fill="#a6afbf" text-anchor="middle" font-weight="400">6 files</text>
+<text x="798" y="290" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">34.56</text>
+<rect x="798" y="305" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="305" width="93.72" height="10" rx="4" fill="#65ddbc"/>
+<text x="798" y="370" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">16.07</text>
+<rect x="798" y="385" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="385" width="43.58" height="10" rx="4" fill="#65ddbc"/>
+<text x="798" y="450" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">26.46</text>
+<rect x="798" y="465" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="465" width="71.76" height="10" rx="4" fill="#a6b6ff"/>
+<text x="798" y="610" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">59.00</text>
+<rect x="798" y="625" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="625" width="160.00" height="10" rx="4" fill="#65ddbc"/>
+<text x="798" y="690" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">25.47</text>
+<rect x="798" y="705" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="705" width="69.08" height="10" rx="4" fill="#a6b6ff"/>
+<text x="798" y="770" font-size="39" fill="#f2f4f8" text-anchor="start" font-weight="700">13.98</text>
+<rect x="798" y="785" width="160.00" height="10" rx="4" fill="#323a45"/>
+<rect x="798" y="785" width="37.92" height="10" rx="4" fill="#a6b6ff"/>
+</g>
+</svg>

@@ -472,3 +472,62 @@ function reuseComparison() {
   );
 }
 reuseComparison();
+
+function currentComparison() {
+  const { rounds, workloads } = require('./results/current.json');
+  const columns = [
+    ['single', '12 tests', '1 file'],
+    ['tiny', '288 tests', '24 files'],
+    ['catalog', '72 queries', '6 files'],
+  ];
+  const rows = [
+    ['serial', 'Clot · 1 isolate', mint, 290],
+    ['parallel', 'Clot · 6 isolates', mint, 370],
+    ['watch', 'Bun watch', lilac, 450],
+    ['cold', 'Clot CLI', mint, 610],
+    ['bun', 'Bun CLI', lilac, 690],
+    ['bunPool', 'Bun · 6 workers', lilac, 770],
+  ];
+  const parts = [
+    label(36, 62, 'Clot vs Bun', 48, ink, 'start', 700),
+    label(963, 58, 'Median milliseconds  ·  Lower is faster', 29, muted, 'end'),
+    box(36, 90, 928, 2, rule),
+    label(36, 212, 'WARM RERUNS', 26, muted, 'start', 700),
+    box(36, 507, 928, 2, rule),
+    label(36, 550, 'FRESH PROCESS', 26, muted, 'start', 700),
+    box(36, 827, 928, 2, rule),
+    label(
+      36,
+      877,
+      `${rounds} edits per row and workload  ·  Each column has its own scale`,
+      27,
+      muted
+    ),
+  ];
+  for (const [, name, color, y] of rows) parts.push(label(36, y, name, 34, color, 'start', 600));
+  columns.forEach(([id, name, files], i) => {
+    const x = 368 + i * 215;
+    const { samples } = workloads[id];
+    const max = Math.max(...rows.map(([key]) => median(samples[key])));
+    parts.push(
+      label(x + 80, 145, name, 33, ink, 'middle', 700),
+      label(x + 80, 183, files, 26, muted, 'middle')
+    );
+    for (const [key, , color, y] of rows) {
+      const time = median(samples[key]);
+      parts.push(
+        label(x, y, time.toFixed(2), 39, ink, 'start', 700),
+        box(x, y + 15, 160, 10, rule, 4),
+        box(x, y + 15, (160 * time) / max, 10, color, 4)
+      );
+    }
+  });
+  writeChart(
+    'clot-vs-bun.svg',
+    'Clot vs Bun',
+    910,
+    'Median time in milliseconds from editing a test to receiving a result. Fresh commands include startup and exit. Warm sessions are already running.',
+    parts
+  );
+}
+currentComparison();

@@ -44,6 +44,7 @@ jobs:
           ROUNDS=1 node bench/fast.cjs --extended
           ROUNDS=1 node bench/startup.cjs
           ROUNDS=2 node bench/reuse.cjs ./clot
+          ROUNDS=2 node bench/reuse.cjs --current
       - name: Verify README charts against recorded timings
         run: |
           node bench/charts.cjs

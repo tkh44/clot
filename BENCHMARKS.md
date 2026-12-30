@@ -1,5 +1,40 @@
 # Benchmarks
 
+## Clot vs Bun
+
+![Median milliseconds from edit to result for warm sessions and fresh processes](docs/clot-vs-bun.svg)
+
+Six warm Clot isolates returned results sooner than Bun watch on all three medians. One isolate won the two smaller workloads. Bun won every fresh-process comparison and its parallel command also beat warm Clot on the catalog.
+
+### Including startup and restarts
+
+The chart measures each edit from file write to report. The table below shows **mean milliseconds per edit** when we also count opening the session and every wait for the next ready signal before the last edit. We summed the measured intervals and divided by 162. Bun watch startup includes its initial run. Fresh commands include startup and exit on every edit.
+
+| Command | 12 tests | 288 tests | 72 catalog queries |
+| --- | ---: | ---: | ---: |
+| `clot --reuse` | 1.72 | 3.33 | 38.59 |
+| `clot --reuse -j 6` | 1.75 | 2.65 | 25.66 |
+| `bun test --watch` | 3.87 | 5.39 | 26.81 |
+| `clot` | 16.44 | 20.43 | 59.18 |
+| `bun test` | 3.31 | 4.94 | 25.50 |
+| `bun test --parallel=6 --parallel-delay=0 --no-isolate` | 3.24 | 6.77 | 14.05 |
+
+Clot took 79–84 ms to become ready. The host recycled after 128 requests or 128 MiB of resident memory growth with one isolate and 256 MiB with six. The longest six-isolate wait between edits was 107.2 ms. On the catalog, including these costs brought Clot close to the default Bun CLI and left parallel Bun ahead.
+
+### Reproduce the chart
+
+The [harness](bench/reuse.cjs) rotates all six commands over 162 edits to each generated workload. Each write renames 12 tests. The harness verifies every case name and pass count on each run. Clot uses `--json` for verification and receives an explicit run command in sessions. Bun watch detects the write and reports a summary. The catalog filters and sorts 24,000 records per query.
+
+[Raw samples](bench/results/current.json) measured with [Clot 9f55b4c](https://github.com/tkh44/clot/commit/9f55b4c), Blood 0.0.25, Node 26.15.1 and Bun 1.5.0 on Linux x64, Ryzen 9 9950X3D. From the checkout with matching Node headers and a C++20 compiler, run
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix bench/runners --ignore-scripts
+blood build --release clot.main -o ./clot
+./native/build.sh
+node bench/reuse.cjs --current > current-local.json
+```
+
 ## Fast mode
 
 ![Median CLI times for seven runners and six additional configurations](docs/fast.svg)

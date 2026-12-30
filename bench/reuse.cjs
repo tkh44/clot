@@ -10,7 +10,8 @@ const { join, resolve } = require('node:path');
 const { root, bin, env, workloads, catalog, prepare, median } = require('./fast.cjs');
 const bun = join(__dirname, 'runners/node_modules/@oven/bun-linux-x64/bin/bun');
 const baseline = process.argv[2];
-assert(baseline, 'Usage: node bench/reuse.cjs PATH_TO_PREVIOUS_CLOT');
+assert(baseline, 'Usage: node bench/reuse.cjs --current | PATH_TO_PREVIOUS_CLOT');
+const current = baseline === '--current';
 const rounds = Number(process.env.ROUNDS ?? 162);
 assert(Number.isInteger(rounds) && rounds > 0 && rounds < 10000);
 const output = {
@@ -31,8 +32,9 @@ function check(cases, files, tag) {
 
 async function openRunner(key, dir, files) {
   const watch = key === 'watch';
-  const args =
-    key === 'before' ? [] : ['--reuse', '--recycle-mib', '512', '-j', key === 'serial' ? '1' : '6'];
+  const args = ['--reuse'];
+  if (!current) args.push('--recycle-mib', '512');
+  if (key === 'parallel') args.push('-j', '6');
   const start = performance.now();
   const child = spawn(
     watch ? bun : key === 'before' ? resolve(baseline) : bin,
@@ -88,16 +90,7 @@ async function openRunner(key, dir, files) {
         if (!watch) await ready();
         const rearm = elapsed(received);
         if (watch) checkBun(text, files, tag);
-        else {
-          const r = JSON.parse(text);
-          assert.equal(r.passed, files * 12);
-          assert.equal(r.failed + r.skipped, 0);
-          check(
-            r.rows.flatMap((row) => row.cases.map((c) => c.name)),
-            files,
-            tag
-          );
-        }
+        else checkClot(text, files, tag);
         return { ms, rearm };
       },
     };
@@ -105,6 +98,16 @@ async function openRunner(key, dir, files) {
     await close();
     throw error;
   }
+}
+function checkClot(text, files, tag) {
+  const r = JSON.parse(text);
+  assert.equal(r.passed, files * 12);
+  assert.equal(r.failed + r.skipped, 0);
+  check(
+    r.rows.flatMap((row) => row.cases.map((c) => c.name)),
+    files,
+    tag
+  );
 }
 function checkBun(text, files, tag) {
   assert.match(text, /\b0 fail\b/);
@@ -115,7 +118,7 @@ function checkBun(text, files, tag) {
   );
 }
 async function measure(tmp, name, files) {
-  const order = ['before', 'serial', 'parallel', 'watch', 'bun', 'bunPool'];
+  const order = [current ? 'cold' : 'before', 'serial', 'parallel', 'watch', 'bun', 'bunPool'];
   const runners = {},
     samples = {},
     startupMs = {};
@@ -127,7 +130,8 @@ async function measure(tmp, name, files) {
       prepare(dir, key.startsWith('bun') || key === 'watch' ? 'bun' : 'fast', name, files, false);
       const file = join(dir, 'part-0.test.mjs');
       const source = fs.readFileSync(file, 'utf8');
-      const client = key.startsWith('bun') ? null : await openRunner(key, dir, files);
+      const client =
+        key === 'cold' || key.startsWith('bun') ? null : await openRunner(key, dir, files);
       if (client) startupMs[key] = client.startup;
       samples[key] = [];
       if (client && key !== 'watch') samples[key + 'Ready'] = [];
@@ -145,13 +149,21 @@ async function measure(tmp, name, files) {
             const start = performance.now();
             edit();
             const args =
-              key === 'bunPool'
-                ? ['test', '--parallel=6', '--parallel-delay=0', '--no-isolate']
-                : ['test'];
-            const r = spawnSync(bun, args, { cwd: dir, env, encoding: 'utf8', timeout: 30000 });
+              key === 'cold'
+                ? ['--json']
+                : key === 'bunPool'
+                  ? ['test', '--parallel=6', '--parallel-delay=0', '--no-isolate']
+                  : ['test'];
+            const r = spawnSync(key === 'cold' ? bin : bun, args, {
+              cwd: dir,
+              env,
+              encoding: 'utf8',
+              timeout: 30000,
+            });
             samples[key].push(elapsed(start));
             assert.equal(r.status, 0, r.stderr);
-            checkBun(r.stderr, files, tag);
+            if (key === 'cold') checkClot(r.stdout, files, tag);
+            else checkBun(r.stderr, files, tag);
           }
         },
       };
