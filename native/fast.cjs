@@ -42,41 +42,84 @@ function failure(file, error) {
   return { file, passed: 0, failed: 1, skipped: 0, error: String(error?.stack ?? error) };
 }
 
-async function runFile(file, pattern, details) {
+// Capture the invocation environment before any file can mutate it.
+const env = { ...process.env };
+
+function recordError(result, name, error) {
+  result.failed++;
+  (result.errors ??= []).push({ name, error: String(error?.stack ?? error) });
+  result.cases?.push({ name, status: 'failed' });
+}
+
+// Select by registration position so duplicate test names are safe. Reject a
+// different declaration at that position instead of running unrelated cases.
+function signature(entry) {
+  return JSON.stringify(entry?.isolated?.map(({ name, fn }) => [name, !!fn]));
+}
+
+async function runIsolated(entry, index, pattern, result) {
+  if (!entry.isolated.some((c) => c.fn && (!pattern || pattern.test(c.name)))) {
+    // A selection containing only skips needs no new worker.
+    return runCases(entry.isolated, pattern, result);
+  }
+  const child = await launchWorker(result.file, pattern, !!result.cases, {
+    selection: { index, signature: signature(entry) },
+  }).done;
+  if (child.error) return recordError(result, entry.name, child.error);
+  result.passed += child.passed;
+  result.skipped += child.skipped;
+  result.failed += child.failed;
+  if (child.errors) for (const error of child.errors) (result.errors ??= []).push(error);
+  if (result.cases) for (const c of child.cases) result.cases.push(c);
+}
+
+async function runCases(cases, pattern, result) {
+  for (let i = 0; i < cases.length; i++) {
+    const entry = cases[i];
+    if (entry.isolated) {
+      await runIsolated(entry, i, pattern, result);
+      continue;
+    }
+    const { name, fn } = entry;
+    if (pattern && !pattern.test(name)) continue;
+    if (fn) {
+      try {
+        const value = fn();
+        if (value != null && typeof value.then === 'function') await value;
+      } catch (error) {
+        recordError(result, name, error);
+        continue;
+      }
+    }
+    const status = fn ? 'passed' : 'skipped';
+    result[status]++;
+    result.cases?.push({ name, status });
+  }
+}
+
+async function runFile(file, pattern, details, selection) {
   const result = { file, passed: 0, failed: 0, skipped: 0 };
   if (details) result.cases = [];
   try {
     const cases = await collect(() => import(pathToFileURL(file).href));
-    for (const { name, fn } of cases) {
-      if (pattern && !pattern.test(name)) continue;
-      let status = fn ? 'passed' : 'skipped';
-      if (fn) {
-        try {
-          const value = fn();
-          if (value != null && typeof value.then === 'function') await value;
-        } catch (error) {
-          status = 'failed';
-          (result.errors ??= []).push({ name, error: String(error?.stack ?? error) });
-        }
-      }
-      result[status]++;
-      if (details) result.cases.push({ name, status });
-    }
+    if (selection && signature(cases[selection.index]) !== selection.signature)
+      throw Error('Isolated test registration changed on reload');
+    await runCases(selection ? cases[selection.index].isolated : cases, pattern, result);
     return result;
   } catch (error) {
     return failure(file, error);
   }
 }
 
-function isolated(file, pattern, details, env) {
-  return new Promise((resolve) => {
-    // Keep the report separate from messages sent by test code on parentPort.
-    const { port1, port2 } = new MessageChannel();
-    const worker = new Worker(__filename, {
-      env,
-      workerData: { file, pattern, details, port: port2 },
-      transferList: [port2],
-    });
+function launchWorker(file, pattern, details, options = {}) {
+  // Keep the report separate from messages sent by test code on parentPort.
+  const { port1, port2 } = new MessageChannel();
+  const worker = new Worker(__filename, {
+    env,
+    workerData: { file, pattern, details, ...options, port: port2 },
+    transferList: [port2],
+  });
+  const done = new Promise((resolve) => {
     let error;
     worker.on('error', (err) => {
       error = err;
@@ -90,33 +133,86 @@ function isolated(file, pattern, details, env) {
       else resolve(result);
     });
   });
+  return { done, activate: options.standby ? () => port1.postMessage(null) : undefined };
+}
+
+// Each slot owns its first file. Workers claim the remaining paths from a
+// shared counter, without a round trip to the coordinator between files.
+async function runPool(files, slots, pattern, details) {
+  const first = files.slice(0, slots);
+  const pool = { files: files.slice(slots), next: new Int32Array(new SharedArrayBuffer(4)) };
+  const batches = await Promise.all(
+    first.map((file) => launchWorker(file, pattern, details, { pool }).done)
+  );
+  const reports = new Map(batches.flat().map((row) => [row.file, row]));
+  // A worker can die after claiming a file. Never rerun a partial batch.
+  return files.map(
+    (file) => reports.get(file) ?? failure(file, 'Pool worker exited without reporting this file')
+  );
+}
+
+async function runWorker() {
+  const { file, pattern, details, port, pool, selection } = workerData;
+  const first = await runFile(file, pattern, details, selection);
+  if (!pool) return port.postMessage(first);
+  const batch = [first];
+  for (;;) {
+    const next = Atomics.add(pool.next, 0, 1);
+    if (next >= pool.files.length) break;
+    batch.push(await runFile(pool.files[next], pattern, details));
+  }
+  port.postMessage(batch);
 }
 
 async function main() {
   const [token, filter, slots, mode, ...jobs] = process.argv.splice(2);
+  const prewarm = jobs[0] === '--prewarm';
+  if (prewarm) jobs.shift();
   const pattern = filter ? new RegExp(filter) : null;
   const details = mode === 'json';
-  // Selectively isolated files must inherit the invocation's environment
-  // even if a shared file updates process.env during its tests.
-  const env = jobs.some((j) => j[0] !== 's') ? { ...process.env } : undefined;
+  const pooled = [];
   const rows = [];
   const pending = [];
   for (let i = 0; i < jobs.length; i++) {
     const job = jobs[i];
     if (job[0] === 's') rows[i] = await runFile(job.slice(1), pattern, details);
+    if (job[0] === 'p') pooled.push(i);
     if (job[0] === 'i') pending.push(i);
   }
+  if (pooled.length) {
+    const reports = await runPool(
+      pooled.map((i) => jobs[i].slice(1)),
+      +slots,
+      pattern,
+      details
+    );
+    for (const [index, i] of pooled.entries()) rows[i] = reports[index];
+  }
+  const width = Math.min(+slots, pending.length);
+  const ahead = prewarm ? 2 : 0;
   let cursor = 0;
+  const waiting = [];
+  function launch(i, standby) {
+    return launchWorker(jobs[i].slice(1), pattern, details, { standby });
+  }
   async function drain() {
     while (cursor < pending.length) {
       const i = pending[cursor++];
-      rows[i] = await isolated(jobs[i].slice(1), pattern, details, env);
+      const job = waiting.shift() ?? launch(i, false);
+      job.activate?.();
+      // Start the first wave before using spare CPU to prepare the next files.
+      // Standbys cannot import a test until a slot opens on worker exit.
+      if (cursor >= width) {
+        while (waiting.length < ahead && cursor + waiting.length < pending.length) {
+          waiting.push(launch(pending[cursor + waiting.length], true));
+        }
+      }
+      rows[i] = await job.done;
     }
   }
-  if (pending.length)
-    await Promise.all(Array.from({ length: Math.min(+slots, pending.length) }, drain));
+  await Promise.all(Array.from({ length: width }, drain));
   for (let i = 0; i < jobs.length; i++) {
-    if (jobs[i][0] === 'x') rows[i] = await isolated(jobs[i].slice(1), pattern, details, env);
+    if (jobs[i][0] === 'x') rows[i] = await launchWorker(jobs[i].slice(1), pattern, details).done;
   }
   const counts = { files: rows.length, passed: 0, failed: 0, skipped: 0 };
   for (const row of rows) {
@@ -133,9 +229,10 @@ async function main() {
 if (isMainThread) {
   main().catch((err) => {
     console.error(err);
-    process.exitCode = 1;
+    // A failed worker launch can leave standbys waiting for a signal.
+    process.exit(1);
   });
 } else {
-  const { file, pattern, details, port } = workerData;
-  runFile(file, pattern, details).then((row) => port.postMessage(row));
+  if (workerData.standby) workerData.port.once('message', runWorker);
+  else runWorker();
 }

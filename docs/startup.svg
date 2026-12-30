@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="496" viewBox="0 0 1000 496" role="img" aria-labelledby="title desc">
+<title id="title">The cost of isolation</title><desc id="desc">Median of 12 CLI runs · Up to six active files · Each panel has its own scale · Lower is faster</desc>
+<rect x="0" y="0" width="1000.00" height="496" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">The cost of isolation</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Median of 12 CLI runs · Up to six active files · Each panel has its own scale · Lower is faster</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="500" y="132" width="1.00" height="339" rx="0" fill="#323a45"/>
+<text x="32" y="154" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="600">24 tests in one file</text>
+<text x="32" y="208" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">All shared</text>
+<text x="462" y="208" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">18.8 ms</text>
+<rect x="32" y="222" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="32" y="222" width="33.34" height="10" rx="4" fill="#65ddbc"/>
+<text x="32" y="279" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">One isolated test</text>
+<text x="462" y="279" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">29.7 ms</text>
+<rect x="32" y="293" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="32" y="293" width="52.60" height="10" rx="4" fill="#a6b6ff"/>
+<text x="32" y="350" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">Four isolated groups of six</text>
+<text x="462" y="350" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">58.3 ms</text>
+<rect x="32" y="364" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="32" y="364" width="103.43" height="10" rx="4" fill="#a6b6ff"/>
+<text x="32" y="421" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">Every test isolated</text>
+<text x="462" y="421" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">242.4 ms</text>
+<rect x="32" y="435" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="32" y="435" width="430.00" height="10" rx="4" fill="#ff827f"/>
+<text x="534" y="154" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="600">24 files with one test each</text>
+<text x="534" y="208" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">One shared environment</text>
+<text x="964" y="208" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">23.8 ms</text>
+<rect x="534" y="222" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="534" y="222" width="167.84" height="10" rx="4" fill="#65ddbc"/>
+<text x="534" y="279" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">Six reusable workers</text>
+<text x="964" y="279" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">33.6 ms</text>
+<rect x="534" y="293" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="534" y="293" width="237.70" height="10" rx="4" fill="#a6b6ff"/>
+<text x="534" y="350" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">Fresh per file · prewarmed</text>
+<text x="964" y="350" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">55.7 ms</text>
+<rect x="534" y="364" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="534" y="364" width="393.29" height="10" rx="4" fill="#a6b6ff"/>
+<text x="534" y="421" font-size="18" fill="#f2f4f8" text-anchor="start" font-weight="400">Fresh per file · on demand</text>
+<text x="964" y="421" font-size="18" fill="#ff827f" text-anchor="end" font-weight="600">60.8 ms</text>
+<rect x="534" y="435" width="430.00" height="10" rx="4" fill="#323a45"/>
+<rect x="534" y="435" width="430.00" height="10" rx="4" fill="#ff827f"/>
+</g>
+</svg>

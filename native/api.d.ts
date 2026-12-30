@@ -1,5 +1,9 @@
 export function test(name: string, fn: () => unknown): void;
 export namespace test {
+  function isolate(name: string, fn: () => unknown): void;
+  namespace isolate {
+    function group(name: string, define: () => void): void;
+  }
   function skip(name: string, fn?: () => unknown): void;
 }
 export interface Matchers {

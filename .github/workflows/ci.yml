@@ -37,9 +37,11 @@ jobs:
       - name: Exercise fast mode and all node:test engines
         run: |
           ./clot fast --root examples/fast
+          ./clot fast --root examples/isolation
           node --test test/*.test.cjs
           node bench/run.cjs
           ROUNDS=1 node bench/fast.cjs
+          ROUNDS=1 node bench/startup.cjs
       - name: Verify README charts against recorded timings
         run: |
           node bench/charts.cjs

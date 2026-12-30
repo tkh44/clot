@@ -31,8 +31,9 @@ priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Cloc
     std.sys.arg(mut cmd, o.pattern)
     std.sys.arg(mut cmd, "${o.jobs}")
     std.sys.arg(mut cmd, if o.json { "json" } else { "summary" })
+    if o.prewarm { std.sys.arg(mut cmd, "--prewarm") }
     for job in jobs {
-        let mode = if o.isolate || job.fresh { "i" } else { "s" }
+        let mode = if o.isolate || job.fresh { "i" } else if o.pool { "p" } else { "s" }
         std.sys.arg(mut cmd, "$mode${job.label}")
     }
     for job in solo { std.sys.arg(mut cmd, "x${job.label}") }

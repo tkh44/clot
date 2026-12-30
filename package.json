@@ -19,7 +19,8 @@
     "format:check": "oxfmt --check \"**/*.{js,cjs,mjs,ts,cts,mts}\"",
     "lint": "oxlint --deny-warnings native test bench examples",
     "test": "node --test test/*.test.cjs",
-    "bench": "node bench/fast.cjs"
+    "bench": "node bench/fast.cjs",
+    "bench:startup": "node bench/startup.cjs"
   },
   "devDependencies": {
     "oxc-transform": "0.165.1",

@@ -159,12 +159,16 @@ test "shared mixed plan allocates slots proportionally instead of halving" {
 }
 
 test "fast mode opts into TypeScript discovery without changing node:test selections" {
-    let .Some(o) = parse(["fast", "--isolate", "-j", "2", "--list"], 4) else { assert false; return }
-    assert o.action == "fast" && o.isolate && o.listing && o.jobs == 2
+    let .Some(o) = parse(["fast", "--prewarm", "--isolate", "-j", "2", "--list"], 4) else { assert false; return }
+    assert o.action == "fast" && o.isolate && o.prewarm && o.listing && o.jobs == 2
     assert selected_file(o.rules, "unit.test.mts", true)
     assert selected_file(o.rules, "unit.spec.cts", true)
     assert !selected_file(o.rules, "unit.test.ts", false)
     assert !selected_file(o.rules, "declarations.d.ts", true)
+    assert parse(["fast", "--pool"], 4) is .Some
+    assert parse(["fast", "--pool", "--isolate"], 4) is .None
+    assert parse(["fast", "--prewarm"], 4) is .None
+    assert parse(["--prewarm", "--isolate"], 4) is .None
     assert parse(["--isolate"], 4) is .None
     assert parse(["fast", "--engine", "shared"], 4) is .None
 }

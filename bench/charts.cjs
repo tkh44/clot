@@ -258,3 +258,43 @@ function fastComparison() {
   );
 }
 fastComparison();
+
+function startupComparison() {
+  const { workloads, rounds } = require('./results/startup.json');
+  const parts = [box(500, 132, 1, 339, rule)];
+  function panel(x, id, heading, rows) {
+    const samples = workloads[id].samples;
+    const max = Math.max(...rows.map(([key]) => median(samples[key])));
+    parts.push(label(x, 154, heading, 21, ink, 'start', 600));
+    for (const [i, [key, title, color]] of rows.entries()) {
+      const v = median(samples[key]);
+      const y = 208 + i * 71;
+      parts.push(
+        label(x, y, title, 18),
+        label(x + 430, y, ms(v), 18, color, 'end', 600),
+        box(x, y + 14, 430, 10, rule, 4),
+        box(x, y + 14, (430 * v) / max, 10, color, 4)
+      );
+    }
+  }
+  panel(32, 'cases', '24 tests in one file', [
+    ['shared', 'All shared', mint],
+    ['single', 'One isolated test', lilac],
+    ['groups', 'Four isolated groups of six', lilac],
+    ['individual', 'Every test isolated', coral],
+  ]);
+  panel(534, 'isolated', '24 files with one test each', [
+    ['shared', 'One shared environment', mint],
+    ['pool', 'Six reusable workers', lilac],
+    ['prewarm', 'Fresh per file · prewarmed', lilac],
+    ['stock', 'Fresh per file · on demand', coral],
+  ]);
+  chart(
+    'startup.svg',
+    'The cost of isolation',
+    496,
+    `Median of ${rounds} CLI runs · Up to six active files · Each panel has its own scale · Lower is faster`,
+    parts
+  );
+}
+startupComparison();

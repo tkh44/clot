@@ -150,3 +150,202 @@ test('empty files, incomplete runs, worker messages and late failures cannot pro
   write('bad.test.cjs', "require('clot').test('loop',()=>{while(true){}})");
   assert.equal(run('--timeout-ms', '250', '--isolate').status, 2);
 });
+
+test('standbys wait for worker exit before importing, even after a late failure', (t) => {
+  const { write, report, run } = fixture(t);
+  assert.equal(run('--prewarm').status, 2);
+  for (const name of ['a', 'b', 'c', 'last']) {
+    write(
+      name + '.test.mjs',
+      `
+      import {test,expect} from 'clot';
+      import {mkdirSync,rmdirSync} from 'node:fs';
+      import {threadId} from 'node:worker_threads';
+      mkdirSync('busy');
+      test('${name}',()=>{
+        expect(globalThis.previous).toBe(undefined);
+        globalThis.previous=threadId;
+        setTimeout(()=>{
+          rmdirSync('busy');
+          if ('${name}'==='b') throw Error('late failure');
+        },30);
+      });
+    `
+    );
+  }
+  const args = ['--isolate', '-j', '1', '--exclusive', 'last'];
+  const cold = report(1, ...args);
+  const warm = report(1, ...args, '--prewarm');
+  assert.equal(warm.passed, 3);
+  assert.equal(warm.failed, 1);
+  assert.deepEqual(
+    warm.rows.map((row) => row.file),
+    cold.rows.map((row) => row.file)
+  );
+  assert.match(warm.rows.find((row) => row.file === 'b.test.mjs').error, /late failure/);
+  assert.equal(warm.rows.at(-1).file, 'last.test.mjs');
+});
+
+test('prewarming preserves case names, order and results across multiple waves', (t) => {
+  const { write, report } = fixture(t);
+  for (let i = 0; i < 13; i++)
+    write(
+      i + '.test.cjs',
+      `
+   const {test,expect}=require('clot');
+   test('skip filter',()=>{throw Error('filtered')});
+   test.skip('keep skipped');
+   test('keep ${i}',async()=>{
+     await new Promise(resolve=>setTimeout(resolve,${(i % 3) * 4}));
+     expect(process.env.TOUCHED_BY_CLOT).toBe(undefined);
+     process.env.TOUCHED_BY_CLOT='yes';
+   });
+  `
+    );
+  const args = ['--isolate', '-j', '3', '-t', '^keep'];
+  const cold = report(0, ...args);
+  assert.equal(cold.passed, 13);
+  assert.deepEqual(report(0, '--prewarm', ...args), cold);
+});
+
+test('isolated cases and groups reload closures, share only group state and keep report order', (t) => {
+  const { write, report } = fixture(t);
+  write('counter.ts', 'export const counter={value:0};');
+  write(
+    'mix.test.ts',
+    `
+    import {test,expect} from 'clot';
+    import {counter} from './counter.ts';
+    import {threadId} from 'node:worker_threads';
+    test('before',()=>{counter.value=10; process.env.CLOT_MAP='parent'});
+    test.isolate('alone',()=>{
+      expect(threadId > 0).toBe(true);
+      expect(counter.value).toBe(0);
+      expect(process.env.CLOT_MAP).toBe(undefined);
+      counter.value=5;
+    });
+    test.isolate.group('cache',()=>{
+      let id:number;
+      test('open',async()=>{
+        expect(counter.value).toBe(0);
+        id=threadId;
+        counter.value=await Promise.resolve(1);
+      });
+      test.skip('pending');
+      test('read',()=>{expect(counter.value).toBe(1);expect(threadId).toBe(id)});
+    });
+    test('after',()=>expect(counter.value).toBe(10));
+  `
+  );
+  const r = report(0);
+  assert.equal(r.passed, 5);
+  assert.equal(r.skipped, 1);
+  assert.deepEqual(
+    r.rows[0].cases.map((c) => c.name),
+    ['before', 'alone', 'cache > open', 'cache > pending', 'cache > read', 'after']
+  );
+  for (const mode of ['--pool', '--isolate']) assert.deepEqual(report(0, mode), r);
+  assert.equal(report(0, '-t', '^cache >').passed, 2);
+  assert.equal(report(0, '-t', 'pending').skipped, 1);
+});
+
+test('isolation runs only matched callbacks once, even with duplicate names', (t) => {
+  const { write, report } = fixture(t);
+  write(
+    'names.test.cjs',
+    `
+    const {test}=require('clot');
+    const mark=name=>require('node:fs').writeFileSync(name,'',{flag:'wx'});
+    test('other',()=>{throw Error('filtered')});
+    test.isolate('same',()=>mark('one'));
+    test.isolate('same',()=>mark('two'));
+    test.isolate.group('db',()=>{
+      test('other',()=>{throw Error('filtered')});
+      test('same',()=>mark('three'));
+    });
+  `
+  );
+  assert.equal(report(0, '-t', 'same$').passed, 3);
+});
+
+test('isolated errors fail the right case and leave later tests runnable', (t) => {
+  const { write, report } = fixture(t);
+  write(
+    'errors.test.cjs',
+    `
+    const {test}=require('clot');
+    test.isolate('late',()=>setImmediate(()=>{throw Error('late')}));
+    test.isolate('exit',()=>process.exit(0));
+    test.isolate('unfinished',()=>new Promise(()=>{}));
+    test.isolate.group('db',()=>{
+      test('broken',async()=>{throw Error('oops')});
+      test('okay',()=>{});
+    });
+    test('end',()=>{});
+  `
+  );
+  const r = report(1);
+  assert.equal(r.passed, 2);
+  assert.deepEqual(
+    r.rows[0].errors.map((e) => e.name),
+    ['late', 'exit', 'unfinished', 'db > broken']
+  );
+  assert.match(r.rows[0].errors[0].error, /late/);
+});
+
+test('changing declarations, async groups, empty groups and nesting fail explicitly', (t) => {
+  const { write, report } = fixture(t);
+  for (const source of [
+    "test.isolate(require('node:worker_threads').isMainThread?'a':'b',()=>{})",
+    "test.isolate.group('empty',()=>{})",
+    "test.isolate.group('async',async()=>test('x',()=>{}))",
+    "test.isolate.group('outer',()=>test.isolate('inner',()=>{}))",
+  ]) {
+    write('bad.test.cjs', "const {test}=require('clot');" + source);
+    assert.equal(report(1).failed, 1);
+  }
+});
+
+test('pool reuses at most one worker per slot and keeps fresh files separate', (t) => {
+  const { write, report, run } = fixture(t);
+  for (let i = 0; i < 15; i++)
+    write(
+      'part' + i + '.test.cjs',
+      `
+    const {test}=require('clot');
+    const {threadId}=require('node:worker_threads');
+    process.env.CLOT_MAP='pooled';
+    test('thread '+threadId,()=>require('node:fs').writeFileSync('part'+${i},'',{flag:'wx'}));
+  `
+    );
+  write(
+    'fresh.test.cjs',
+    `
+    const {test,expect}=require('clot');
+    const {threadId}=require('node:worker_threads');
+    test('thread '+threadId,()=>expect(process.env.CLOT_MAP).toBe(undefined));
+  `
+  );
+  assert.equal(run('--pool', '--isolate').status, 2);
+  const r = report(0, '--pool', '-j', '3', '--fresh', 'fresh.test');
+  assert.equal(r.passed, 16);
+  const names = r.rows.map((row) => row.cases[0].name);
+  assert.equal(new Set(names.slice(1)).size, 3);
+  assert.ok(!names.slice(1).includes(names[0]));
+  assert.ok(!names.includes('thread 0'));
+});
+
+test('incomplete pool batches and late exceptions never pass', (t) => {
+  const { write, report } = fixture(t);
+  write('a.test.cjs', "require('clot').test('ok',()=>{})");
+  for (const fn of [
+    'process.exit(0)',
+    'new Promise(()=>{})',
+    "setImmediate(()=>{throw Error('late')})",
+  ]) {
+    write('b.test.cjs', "require('clot').test('stop',()=>" + fn + ')');
+    const r = report(1, '--pool', '-j', '1');
+    assert.equal(r.files, 2);
+    assert.ok(r.failed > 0);
+  }
+});

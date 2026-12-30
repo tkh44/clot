@@ -8,12 +8,12 @@ On Linux x86-64, Ryzen 9 9950X3D, Node 26.15.1 and Blood 0.0.25, we rotated six 
 
 | Runner | One file, 12 tests | 24 files, 288 tests | Six files, 72 queries |
 | --- | ---: | ---: | ---: |
-| Clot fast | 16.78 ms | 24.55 ms | 60.83 ms |
-| uvu 0.5.6 | 23.24 ms | 31.98 ms | 68.00 ms |
-| Vitest 5.1.2, one thread, isolation off | 179.07 ms | 209.13 ms | 232.78 ms |
-| Clot fast, isolated | 26.94 ms | 61.18 ms | 47.54 ms |
-| Node, process isolation | 52.69 ms | 153.58 ms | 73.56 ms |
-| Vitest 5.1.2, threads, isolation on | 180.07 ms | 338.58 ms | 204.26 ms |
+| Clot fast | 17.13 ms | 24.03 ms | 58.42 ms |
+| uvu 0.5.6 | 21.99 ms | 32.36 ms | 65.09 ms |
+| Vitest 5.1.2, one thread, isolation off | 175.28 ms | 209.77 ms | 224.12 ms |
+| Clot fast, isolated | 26.53 ms | 62.29 ms | 45.93 ms |
+| Node, process isolation | 52.94 ms | 154.32 ms | 72.01 ms |
+| Vitest 5.1.2, threads, isolation on | 175.95 ms | 337.56 ms | 199.91 ms |
 
 The [harness](bench/fast.cjs) writes matched ESM cases with each runner's registration API and identical Node strict assertions. The first two selections use integer arithmetic. In the last selection each case filters and sorts a 24,000-row catalog and checks the top ten. One-process runs can reuse the catalog. Isolated files pay to initialize it again and can compute in parallel. The last three configurations allow up to six jobs.
 
@@ -26,6 +26,64 @@ node bench/fast.cjs > fast-local.json
 ```
 
 [Recorded samples](bench/results/fast.json) include every time in milliseconds. Use `ROUNDS=1` for a smoke test.
+
+## Worker startup
+
+For short tests, starting a worker can cost more than running the test. For independent CPU work, several workers can make up that cost by computing in parallel. The two experiments below separate the cost of isolating a callback from the cost of distributing files across workers.
+
+![Time for 24 small tests with different isolation boundaries and worker reuse](docs/startup.svg)
+
+### One file with 24 cases
+
+The four variants run the same named assertions in order. A single isolated case gets its own worker. An isolated group shares one worker across its members. Each new worker imports the file again to recreate the test closures. Isolated callbacks run in sequence with the rest of the file.
+
+| Registration | Extra workers | Median |
+| --- | ---: | ---: |
+| All shared | 0 | 18.80 ms |
+| One `test.isolate`, 23 shared | 1 | 29.66 ms |
+| Four `test.isolate.group` calls with six members each | 4 | 58.31 ms |
+| 24 separate `test.isolate` calls | 24 | 242.43 ms |
+
+### One case per file
+
+The default shared run was quickest for small JS and TypeScript cases. On the catalog workload, six reusable workers cut elapsed time by **50%**. They split the queries across cores and reused the catalog within each worker. Modules and mutable state can persist between files in the same worker. Only use the pool for files that tolerate that sharing.
+
+| 24 files | Shared | Pool | Fresh per file | Fresh with prewarming |
+| --- | ---: | ---: | ---: | ---: |
+| JS, 1 slot | 22.86 ms | 33.20 ms | 221.94 ms | 92.98 ms |
+| JS, 6 slots | 23.75 ms | 33.63 ms | 60.84 ms | 55.65 ms |
+| TypeScript, 6 slots | 26.81 ms | 35.95 ms | 69.27 ms | 61.75 ms |
+| Filter and sort, 6 slots | 125.15 ms | 62.20 ms | 95.80 ms | 89.64 ms |
+
+The slot limit applies to workers. The two JS rows repeat the same shared command in separate trial sets. With `--isolate --prewarm`, up to two extra workers initialize Node and Clot. Each waits for a free slot before importing its file. The previous worker must exit before its slot opens, so an error after the last assertion still fails the file. Preparing workers ahead uses additional CPU and memory, and helps only when more files remain.
+
+### Would a custom V8 snapshot help?
+
+Node 26.15.1 [starts workers from its embedded snapshot](https://github.com/nodejs/node/blob/v26.15.1/src/node_worker.cc#L296-L306). Passing a custom snapshot disables that shortcut. Node [only runs the custom deserialization entry point on the main thread](https://github.com/nodejs/node/blob/v26.15.1/src/node.cc#L346-L355).
+
+We [compiled Clot's runner and assertion API into a snapshot](bench/snapshot.cjs), exercised a matcher and restored the module loader at launch. The snapshot took 182 ms to build and occupied 7.19 MB. Even excluding the build, it increased every median in this comparison. The custom snapshot stays in the benchmark. Clot ships no snapshot file.
+
+| Workload | Node defaults | Custom snapshot | Worker snapshot off |
+| --- | ---: | ---: | ---: |
+| JS, 1 file, shared | 18.48 ms | 20.59 ms | — |
+| JS, 24 fresh workers, 1 slot | 221.94 ms | 376.58 ms | 376.14 ms |
+| JS, 24 fresh workers, 6 slots | 60.84 ms | 99.16 ms | 93.91 ms |
+| TypeScript, 24 fresh workers, 6 slots | 69.27 ms | 106.99 ms | 103.48 ms |
+| Filter and sort, 24 fresh workers, 6 slots | 95.80 ms | 132.51 ms | 130.98 ms |
+
+### Reproduce the startup comparison
+
+Use Node 26.15.1, Blood 0.0.25 and the repository lockfile. Run these commands in the Clot checkout.
+
+```sh
+npm ci --ignore-scripts
+blood build --release clot.main -o ./clot
+node bench/startup.cjs > startup-local.json
+```
+
+The [harness](bench/startup.cjs) rotates command order over 12 trials per workload. Each time covers a new CLI process from launch through exit, including discovery, imports and JSON output. It checks every file, case name and outcome after timing. The JS and TypeScript cases check addition. Each filter and sort case runs 12 queries over 24,000 rows. The [runner comparison](#fast-mode) uses different case counts and summary output.
+
+The [raw trials](bench/results/startup.json) were recorded on Linux x86-64 with a Ryzen 9 9950X3D. Filesystem caches can be warm. The harness builds a temporary snapshot with Node's [snapshot builder](https://nodejs.org/api/cli.html#--build-snapshot) and removes it after the run. The final snapshot column disables the built-in worker snapshot with `--no-worker-snapshot`. All other options stay at their defaults unless named in the table.
 
 ## Earlier node:test comparisons
 

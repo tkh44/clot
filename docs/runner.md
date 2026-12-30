@@ -1,4 +1,64 @@
-# Runner guide
+# Running node:test suites
+
+## Run an existing project
+
+Set `--root` to a project with its dependencies installed. It defaults to the current directory. Keep the `native/` folder next to the executable for worker and profiling support.
+
+```sh
+./clot list --root ../app
+./clot --root ../app -j 8
+./clot --root ../app parser -t 'accepts unicode'
+./clot watch --root ../app parser --engine pool
+./clot --root ../app --engine pool --repeat 3 --profile profiles/parser --cpu parser
+```
+
+Clot runs test files directly. If your package scripts build fixtures, start services or run other validations, keep those steps in your workflow.
+
+## Discovery
+
+For `node:test`, Clot recursively finds `*.test.js`, `*.spec.js` and their `.cjs` and `.mjs` equivalents. [Fast mode](fast.md) adds TypeScript extensions. Both commands skip hidden entries, symlinks, `node_modules`, `build`, `dist`, `coverage` and `profiles`. An optional positional substring narrows the selection by relative path. Use `-t` for a test name regex.
+
+```sh
+./clot list --root ../app --include 'packages/**/test/*.js' --exclude '**/fixtures/**'
+./clot list --root ../app --json
+```
+
+Save project-specific choices in an optional `clot.json` at the project root. This example selects package tests and reserves the latency suite for the end of the run.
+
+```json
+{
+  "include": ["packages/**/*.test.cjs", "packages/**/*.spec.mjs"],
+  "exclude": ["**/fixtures/**"],
+  "first": ["search-index"],
+  "exclusive": ["latency"],
+  "fresh": ["database"]
+}
+```
+
+| Setting | Effect on node:test files |
+| --- | --- |
+| `include` | Replace the default filenames with one or more patterns matching supported files. |
+| `exclude` | Remove matching files from the plan. Exclusions win. |
+| `first` | Start matching files early and give them priority for worker reuse. |
+| `exclusive` | Run matching files one at a time in fresh processes after the parallel queue drains. |
+| `fresh` | Always run matching files in separate processes, even in a persistent engine. |
+
+`include` and `exclude` match full paths relative to the root. Use `*` within a path segment and `**` for zero or more complete segments. Other characters are literal. The three scheduling settings match case-sensitive path substrings. Each setting has a repeatable CLI flag of the same name. CLI includes replace configured includes. Other flags add to the configured rules.
+
+Fast mode uses the same patterns. For `--fresh` and `--exclusive`, it starts a [new worker per file](fast.md#file-execution) in the same process.
+
+## Choose an engine
+
+| Engine | Execution model | Good fit |
+| --- | --- | --- |
+| `fresh` (default) | A new Node process per file | CI, first runs and tests with shared state |
+| `shared` (opt-in) | Worker threads pull files from a shared queue and reuse installed packages | Independent CommonJS and ESM tests, fast watch feedback |
+| `pool` | One Node worker thread per resident file | Frequent reruns of independent CommonJS tests |
+| `embedded` (experimental) | A C++ addon hosts Node environments in separate V8 isolates | Comparing native worker overhead on Linux |
+
+For `embedded`, run `./native/build.sh` with a C++20 compiler and headers matching your Node binary. Set `NODE_INCLUDE` to the directory containing `node.h` if needed. Rebuild after changing Node versions. Embedded workers disable native addons.
+
+The `pool` and `embedded` engines keep only `.cjs` files resident. The `shared` engine reloads local modules between files, but installed packages and other process state can persist. Use `--fresh` for files that mutate shared state, leave open handles or import other test files. Check behavior against a clean run before relying on reuse.
 
 ## Planning and scheduling
 
@@ -77,3 +137,10 @@ Slot occupancy is summed job duration divided by wall time and configured slots.
 Fresh CPU profiles include process startup. Persistent profiles sample the selected invocation inside its isolate. Other threads and child processes need separate profiling. Measure speed with sampling disabled.
 
 Clot sends no traces over the network. Inspect reports before sharing them. File paths, stack frames and test labels may contain private details. Regular `--json` output also includes captured logs. Check the exit status even if a profile directory exists.
+
+### Reporting options
+
+- `--repeat N` runs up to N rounds and stops on failure. Successful rounds teach the scheduler to start slower fresh and shared jobs earlier.
+- `--profile DIR` writes a timeline, Chrome Trace Events and OTLP JSON to a new directory. Add `--cpu TEXT` to sample matching paths or `--cpu '*'` for every job. Everything stays local.
+- `--json` writes one report per completed round, including captured output. `list --json` prints the parallel and exclusive file lists without running tests.
+- Exit codes are `0` for success, `1` for failed jobs and `2` for invalid arguments, empty selections or runner errors.
