@@ -85,8 +85,8 @@ priv fn fast_report(o: Options, payload: str, total: u64, ms: u64) -> u8
     0
 }
 
-// One disposable host per request. The idle time between requests belongs
-// to the caller and must not consume the test timeout.
+// Idle time at the prompt is outside the test timeout. Periodically replace
+// the native host to reclaim versioned ESM modules retained by Node.
 priv fn fast_session(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, NotFound } {
     let input = std.io.StdinLineReader.new(std.io.Options.bounded(64))
@@ -94,7 +94,7 @@ priv fn fast_session(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.
     loop {
         let token = "__CLOT_SESSION_${std.sys.Clock.now()}__"
         let cmd = fast_command(o, token)?
-        std.sys.arg(mut cmd, "--standby")
+        std.sys.arg(mut cmd, if o.reuse { "--reuse" } else { "--standby" })
         let opts = std.sys.SpawnOptions.piped()
         opts.stderr = .Inherit
         let child = std.sys.spawn_io(cmd, opts)?
@@ -102,26 +102,35 @@ priv fn fast_session(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.
         let timeout = o.timeout_ms * 1_000_000
         let ready = read_frame(mut child, token, timeout, "Node startup", "Node startup failed")?
         if ready != "ready" { fail std.sys.io(.Invalid, "invalid ready signal") }
-        if o.json { std.sys.Stdio.write_out("{\"ready\":true}\n")? }
-        else { std.sys.Stdio.eprintln("Ready · Enter to run, q to quit") }
-        let line = input.next_line() catch {
-            std.io.TooLong { .. } => fail std.sys.io(.Invalid, "session command too long"),
-            _ => ?,
+        let limit: u64 = if o.reuse { 128 } else { 1 }
+        for _ in 0..limit {
+            if o.json { std.sys.Stdio.write_out("{\"ready\":true}\n")? }
+            else { std.sys.Stdio.eprintln("Ready · Enter to run, q to quit") }
+            let line = input.next_line() catch {
+                std.io.TooLong { .. } => fail std.sys.io(.Invalid, "session command too long"),
+                _ => ?,
+            }
+            let .Some(key) = line else { return last }
+            if key == "q" { return last }
+            if key != "" && key != "run" { std.sys.Stdio.eprintln("Expected run or q"); return 2 }
+            let start = std.sys.Clock.now()
+            let jobs: Vec<Job> = []
+            let solo: Vec<Job> = []
+            plan(o, sources(o)?, mut jobs, mut solo)?
+            let total = jobs.len() + solo.len()
+            if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
+            let request = std.json.encode(fast_paths(o, jobs, solo))
+            child.write_all("$request\n")?
+            if !o.reuse {
+                child.close_stdin()
+                let .Some(status) = child.wait_within(timeout)? else { fail std.sys.io(.TimedOut, "session run") }
+                if !(status is .Code { code: 0 }) { std.sys.Stdio.eprintln("Node exited with $status"); return 1 }
+            }
+            let payload = read_frame(mut child, token, timeout, "session report", "missing session report")?
+            let recycle = o.reuse && payload.starts_with("recycle ")
+            if recycle { payload = payload[8..payload.len()].clone() }
+            last = fast_report(o, payload, total, (std.sys.Clock.now() - start) / 1_000_000)?
+            if recycle { break }
         }
-        let .Some(key) = line else { return last }
-        if key == "q" { return last }
-        if key != "" && key != "run" { std.sys.Stdio.eprintln("Expected run or q"); return 2 }
-        let start = std.sys.Clock.now()
-        let jobs: Vec<Job> = []
-        let solo: Vec<Job> = []
-        plan(o, sources(o)?, mut jobs, mut solo)?
-        let total = jobs.len() + solo.len()
-        if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
-        child.write_all(std.json.encode(fast_paths(o, jobs, solo)))?
-        child.close_stdin()
-        let .Some(status) = child.wait_within(timeout)? else { fail std.sys.io(.TimedOut, "session run") }
-        if !(status is .Code { code: 0 }) { std.sys.Stdio.eprintln("Node exited with $status"); return 1 }
-        let payload = read_frame(mut child, token, timeout, "session report", "missing session report")?
-        last = fast_report(o, payload, total, (std.sys.Clock.now() - start) / 1_000_000)?
     }
 }

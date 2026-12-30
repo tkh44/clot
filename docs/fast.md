@@ -2,6 +2,7 @@
 
 ```sh
 clot fast [path substring] [--root DIR] [-t REGEX] [--list] [--json]
+clot fast --session [--reuse [-j N]]
 clot fast --pool [-j N]
 clot fast --isolate [--prewarm] [-j N]
 ```
@@ -16,11 +17,26 @@ Start a session in your project and press Enter at the ready prompt. Edit a test
 clot fast --session
 ```
 
-Each request discovers files again, reads `clot.json` and executes all selected cases. Clot waits for Node to exit before reporting the result, then starts a fresh process for the next request. Top-level code runs on every request. One idle Node process waits between requests. The [latency measurements](../BENCHMARKS.md#clot-and-bun) include the time it takes to prepare.
+Each request discovers files again, reads `clot.json` and executes all selected cases. By default, Clot waits for Node to exit before reporting the result, then starts a fresh process for the next request. Top-level code runs on every request. One idle Node process waits between requests. The [latency measurements](../BENCHMARKS.md#clot-and-bun) include the time it takes to prepare.
 
 For editor integration, start `clot fast --session --json`. Wait for `{"ready":true}` on stdout, write `run` followed by a newline to stdin, then read one JSON report line. Wait for the next ready signal before requesting another run. Diagnostics use stderr. The timeout applies to Node startup and execution separately and excludes time waiting for input.
 
 A failed assertion appears in the report and the session continues. Sending `q` or closing stdin returns the last run's status, initially zero. A timeout, missing report, empty file selection or abnormal Node exit ends the session. Treat EOF before a report as a failed request. The CLI rejects `--list` and `--verbose` in session mode.
+
+### Reuse native isolates
+
+Build the optional native host from the Clot checkout with a C++20 compiler and headers matching Node. Set `NODE_INCLUDE` if the headers live outside Node's installation.
+
+```sh
+./native/build.sh
+./clot fast --session --reuse -j 6 --root /path/to/project
+```
+
+Press Enter after each edit. Blood rediscovers the files and sends the plan to a persistent Node process. Each slot owns a V8 isolate and event loop. Start with one slot (the default) and use `-j 2` through `-j 16` for independent files. Files assigned to the same slot share an environment during a run. The JSON protocol above also works with `--reuse`.
+
+Clot reloads local project modules between requests, restores global property descriptors and resets the environment. Installed packages, nested mutations, listeners and unreferenced timers can survive. Use `--fresh TEXT` for files that need a new worker, register process exit hooks, import native addons or load TypeScript from JavaScript. TypeScript entry files already get fresh workers. Use plain `--session` for a new process per run. Omit `--pool` and `--isolate` with `--reuse`.
+
+Node retains old ESM versions. Clot replaces the host after 128 requests or when resident memory grows by 512 MiB from startup. It checks between runs, so a single request can exceed that threshold. The restart delays the next ready signal. See [edit timings and restart costs](../BENCHMARKS.md#edit-to-result).
 
 ## Test API
 

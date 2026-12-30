@@ -403,3 +403,72 @@ function latencyComparison() {
   draw('session.svg', 'After Node is ready', ready);
 }
 latencyComparison();
+
+function reuseComparison() {
+  const { rounds, workloads } = require('./results/reuse.json');
+  const groups = [
+    ['single', '12 tests · 1 file'],
+    ['tiny', '288 tests · 24 files'],
+    ['catalog', '72 catalog queries · 6 files'],
+  ];
+  const series = [
+    ['before', 'Clot before', muted],
+    ['serial', 'Clot · 1 isolate', ink],
+    ['parallel', 'Clot · 6 isolates', mint],
+    ['watch', 'Bun watch', lilac],
+    ['bun', 'Bun CLI', ink],
+    ['bunPool', 'Bun · 6 workers', ink],
+  ];
+  const parts = [
+    label(36, 60, 'Edit to result', 44, ink, 'start', 700),
+    label(36, 108, `${rounds} edits · Median time · Each group has its own scale`, 31, muted),
+  ];
+  const ready = [
+    label(36, 60, 'Wait for the next run', 44, ink, 'start', 700),
+    label(36, 108, 'Median delay from result to ready signal', 32, muted),
+    label(36, 178, 'Workload', 33, muted),
+    label(677, 178, 'Before', 33, muted, 'end'),
+    label(962, 178, '6 isolates', 33, mint, 'end', 600),
+  ];
+  for (const [index, [id, title]] of groups.entries()) {
+    const { samples } = workloads[id];
+    const max = Math.max(...series.map(([key]) => median(samples[key])));
+    const top = 140 + index * 408;
+    parts.push(box(36, top, 928, 2, rule), label(36, top + 49, title, 37, ink, 'start', 700));
+    for (const [j, [key, name, color]] of series.entries()) {
+      const time = median(samples[key]);
+      const y = top + 107 + j * 54;
+      parts.push(
+        label(36, y, name, 35, color, 'start', 600),
+        box(352, y - 26, (397 * time) / max, 25, color, 4),
+        label(962, y, time.toFixed(2) + ' ms', 36, color, 'end', 600)
+      );
+    }
+    const y = 255 + index * 86;
+    ready.push(
+      box(36, y - 54, 928, 2, rule),
+      label(36, y, ['1 file', '24 files', 'Catalog'][index], 38, ink, 'start', 600),
+      label(677, y, median(samples.beforeReady).toFixed(3) + ' ms', 39, ink, 'end', 600),
+      label(962, y, median(samples.parallelReady).toFixed(3) + ' ms', 39, mint, 'end', 700)
+    );
+  }
+  const peak = Math.max(...Object.values(workloads).flatMap((w) => w.samples.parallelReady));
+  ready.push(
+    label(36, 503, `Longest wait during a host restart: ${peak.toFixed(1)} ms`, 31, muted)
+  );
+  writeChart(
+    'reruns.svg',
+    'Edit to result',
+    1367,
+    'Lower is faster. Both Clot sessions are already running.',
+    parts
+  );
+  writeChart(
+    'ready.svg',
+    'Wait for the next run',
+    540,
+    'Time to prepare the next request, in milliseconds.',
+    ready
+  );
+}
+reuseComparison();

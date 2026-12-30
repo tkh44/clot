@@ -20,7 +20,7 @@ clot fast --root examples/fast
 
 For TypeScript, run `npm ci --ignore-scripts` in the same checkout to install Oxc.
 
-For repeated runs, start [`clot fast --session`](docs/fast.md#interactive-reruns) and press Enter after each edit. Clot starts the next Node process while you work.
+For repeated runs, start [`clot fast --session`](docs/fast.md#interactive-reruns) and press Enter after each edit. With [six reusable V8 isolates](docs/fast.md#reuse-native-isolates), the same 288 tests took **1.32 ms per edit** once the host was ready. [Compare 162 edits against Bun](BENCHMARKS.md#edit-to-result).
 
 ## Isolate one test
 

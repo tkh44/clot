@@ -406,3 +406,124 @@ test('sessions wait for exit and reject incomplete reports and timeouts', (t) =>
   assert.equal(run('--verbose').status, 2);
   assert.equal(invoke('q\n', '--session').status, 0);
 });
+
+test('native reuse reloads local ESM and CommonJS, resets state and rediscovers files', (t) => {
+  const { write, invoke } = fixture(t);
+  write('value.mjs', 'export default 1;');
+  write('other.cjs', 'module.exports = 1;');
+  write(
+    'a.test.mjs',
+    `
+   import {test,expect} from 'clot';
+   import value from './value.mjs';
+   import other from './other.cjs';
+   import {writeFileSync} from 'node:fs';
+   import {threadId} from 'node:worker_threads';
+   test('state '+process.pid+' '+threadId,()=>{
+     expect(globalThis.previous).toBe(undefined);
+     expect(process.env.CLOT_MAP).toBe(undefined);
+     globalThis.previous=true;
+     process.env.CLOT_MAP='changed';
+     writeFileSync('value.mjs','export default 2;');
+     writeFileSync('other.cjs','module.exports = 3;');
+     writeFileSync('b.test.cjs',"require('clot').test('new',()=>{})");
+     expect([value,other]).toEqual([2,3]);
+   });
+ `
+  );
+  const r = invoke('run\nrun\nq\n', '--session', '--reuse', '--json');
+  assert.equal(r.status, 0, r.stderr);
+  const [, a, , b] = r.stdout.trim().split('\n').map(JSON.parse);
+  assert.equal(a.failed, 1);
+  assert.equal(b.passed, 2);
+  assert.equal(a.rows[0].cases[0].name, b.rows[0].cases[0].name);
+  assert.equal(b.rows[1].cases[0].name, 'new');
+});
+
+test('native sessions preserve order, filters, isolation and mixed plans across recycling', (t) => {
+  const { write, invoke } = fixture(t);
+  for (let i = 0; i < 5; i++)
+    write(
+      i + '.test.cjs',
+      `
+   const {test}=require('clot');
+   const {threadId}=require('node:worker_threads');
+   test('id '+process.pid+' '+threadId,()=>{});
+   test('filtered',()=>{ throw Error('unexpected') });
+ `
+    );
+  const r = invoke(
+    'run\n'.repeat(129) + 'q\n',
+    '--session',
+    '--reuse',
+    '-j',
+    '2',
+    '-t',
+    '^id',
+    '--json'
+  );
+  assert.equal(r.status, 0, r.stderr);
+  const rounds = r.stdout
+    .trim()
+    .split('\n')
+    .map(JSON.parse)
+    .filter((line) => !line.ready);
+  assert.equal(rounds.length, 129);
+  for (const round of rounds) {
+    assert.equal(round.passed, 5);
+    assert.deepEqual(
+      round.rows.map((row) => row.file),
+      [0, 1, 2, 3, 4].map((n) => n + '.test.cjs')
+    );
+    assert.equal(new Set(round.rows.map((row) => row.cases[0].name)).size, 2);
+  }
+  assert.deepEqual(rounds[0], rounds[127]);
+  assert.notEqual(rounds[0].rows[0].cases[0].name, rounds[128].rows[0].cases[0].name);
+  write(
+    'typed.test.ts',
+    "import {test} from 'clot';const name:string='id typed';test(name,()=>{});"
+  );
+  write('solo.test.mjs', "import {test} from 'clot';test('id solo',()=>{});");
+  write('group.test.mjs', "import {test} from 'clot';test.isolate('id isolated',()=>{});");
+  const mixed = invoke(
+    'run\nq\n',
+    '--session',
+    '--reuse',
+    '--json',
+    '-t',
+    '^id',
+    '--fresh',
+    '1.test',
+    '--exclusive',
+    'solo'
+  );
+  assert.equal(mixed.status, 0, mixed.stderr);
+  const report = JSON.parse(mixed.stdout.split('\n')[1]);
+  assert.equal(report.passed, 8);
+  assert.equal(report.rows.at(-1).file, 'solo.test.mjs');
+});
+
+test('native sessions fail closed on unfinished or late work and reject process exit hooks', (t) => {
+  const { write, invoke } = fixture(t);
+  const run = (...flags) => invoke('run\nq\n', '--session', '--reuse', '--json', ...flags);
+  for (const body of [
+    'process.exit(0)',
+    'new Promise(()=>{})',
+    'setImmediate(()=>{throw Error("late")})',
+    'process.exitCode=1',
+  ]) {
+    write('bad.test.cjs', "require('clot').test('oops',()=>" + body + ')');
+    const r = run();
+    assert.notEqual(r.status, 0);
+    assert.equal(r.stdout.trim(), '{"ready":true}');
+  }
+  for (const event of ['exit', 'beforeExit']) {
+    write('bad.test.cjs', `require('clot').test('hook',()=>process.once('${event}',()=>{}))`);
+    const r = run();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /--fresh/);
+    assert.equal(run('--fresh', 'bad').status, 0);
+  }
+  write('bad.test.cjs', "require('clot').test('hang',()=>{while(true){}})");
+  assert.equal(run('--timeout-ms', '350').status, 2);
+});

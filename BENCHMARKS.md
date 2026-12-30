@@ -51,6 +51,46 @@ node bench/fast.cjs --extended > fast-local.json
 
 Use `ROUNDS=1` for a smoke test. Running `node bench/fast.cjs` without `--extended` skips Jest, Mocha and Bun and needs only the root install.
 
+## Edit to result
+
+With six reusable V8 isolates, Clot returned results **2.9–4.4× faster** than the previous session runner. It beat Bun watch and default `bun test` on all three medians. Parallel Bun won the catalog by 0.86 ms and finished first in 95 of 162 paired comparisons against six-isolate Clot.
+
+![Median edit latency for Clot sessions and three Bun configurations](docs/reruns.svg)
+
+| Median (ms) | Previous session | 1 isolate | 6 isolates | Bun watch | Bun CLI | Bun parallel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 tests in 1 file | 1.81 | 0.64 | **0.62** | 3.59 | 3.28 | 3.21 |
+| 288 tests in 24 files | 5.80 | 2.06 | **1.32** | 5.19 | 4.82 | 6.72 |
+| 72 catalog queries in 6 files | 44.22 | 33.99 | 14.92 | 26.55 | 25.44 | **14.06** |
+
+Each edit renames 12 cases in one file. The clock starts before the write. Clot receives an explicit run command and returns JSON. Bun watch detects the write and prints a summary. The two Bun CLI measurements include launch and exit. Parallel Bun uses `bun test --parallel=6 --parallel-delay=0 --no-isolate`. The harness rotates the order and checks every case name and pass count after every run. The catalog filters and ranks 24,000 records per query.
+
+### Between edits
+
+![Median time from report to next ready signal drops from about 14 milliseconds to 2–8 microseconds](docs/ready.svg)
+
+The six-isolate host took **84–86 ms** to start, up from 15–16 ms. It restarts after 128 requests or 512 MiB of resident memory growth. The client times the gap between reading the report and reading the next ready signal. Both can arrive together. The median hides the occasional restart, especially on the catalog where each isolate loads a new copy of the fixture on every run.
+
+| Six isolates | Edit to result p95 | Mean wait after result | Longest wait |
+| --- | ---: | ---: | ---: |
+| 1 file | 0.87 ms | 0.56 ms | 90.46 ms |
+| 24 files | 1.95 ms | 0.57 ms | 92.28 ms |
+| Catalog | 22.58 ms | 5.06 ms | 120.57 ms |
+
+[Raw samples](bench/results/reuse.json) · [Harness](bench/reuse.cjs) · [Setup and isolation limits](docs/fast.md#reuse-native-isolates)
+
+Linux x64, Ryzen 9 9950X3D, Node 26.15.1, Bun 1.5.0 and Blood 0.0.25. To reproduce from the repository root with matching Node headers and a C++20 compiler installed, run
+
+```sh
+npm ci --ignore-scripts
+npm ci --prefix bench/runners --ignore-scripts
+blood build --release clot.main -o ./clot
+./native/build.sh
+git worktree add --detach ../clot-session-before c28dd4e
+(cd ../clot-session-before && blood build --release clot.main -o ./clot)
+node bench/reuse.cjs ../clot-session-before/clot > reuse-local.json
+```
+
 ## Clot and Bun
 
 Bun won all three fresh-launch comparisons. Most of the one-file gap was already visible with an empty script. Running `empty.mjs` took **2.08 ms** with Bun and **12.34 ms** with Node. Blood took **0.93 ms** to start Clot and list one file. These are independent process measurements. They include shutdown and cannot be added up as phases of a run.

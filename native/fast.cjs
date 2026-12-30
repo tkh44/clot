@@ -10,6 +10,7 @@ const {
   Worker,
 } = require('node:worker_threads');
 const { collect } = require('./api.cjs');
+const scope = typeof globalThis.clotNext === 'function' ? require('./scope.cjs') : null;
 
 // Resolve the same API in linked packages, CommonJS and ESM. No bundler or
 // package installation is needed in the project under test.
@@ -166,6 +167,11 @@ async function runWorker() {
 
 async function main() {
   let [token, filter, slots, mode, ...jobs] = process.argv.splice(2);
+  const pattern = filter ? new RegExp(filter) : null;
+  const details = mode === 'json';
+  if (jobs[0] === '--reuse') {
+    return require('./reuse.cjs').host(__filename, token, +slots, pattern, details, execute);
+  }
   if (jobs[0] === '--standby') {
     // Initialize ESM and Clot's CommonJS bridge before receiving any test paths.
     await Promise.all([import('clot'), import('node:assert/strict')]);
@@ -175,26 +181,29 @@ async function main() {
     jobs = JSON.parse(paths);
     token += ' ';
   }
+  const counts = await execute(jobs, +slots, pattern, details);
+  process.stdout.write('\n' + token + JSON.stringify(counts) + '\n');
+}
+
+async function execute(jobs, slots, pattern, details, reuse) {
   const prewarm = jobs[0] === '--prewarm';
   if (prewarm) jobs.shift();
-  const pattern = filter ? new RegExp(filter) : null;
-  const details = mode === 'json';
   const pooled = [];
   const rows = [];
   const pending = [];
   for (let i = 0; i < jobs.length; i++) {
     const job = jobs[i];
-    if (job[0] === 's') rows[i] = await runFile(job.slice(1), pattern, details);
+    if (job[0] === 's') {
+      if (!reuse) rows[i] = await runFile(job.slice(1), pattern, details);
+      else if (/\.[cm]?ts$/.test(job)) pending.push(i);
+      else pooled.push(i);
+    }
     if (job[0] === 'p') pooled.push(i);
     if (job[0] === 'i') pending.push(i);
   }
   if (pooled.length) {
-    const reports = await runPool(
-      pooled.map((i) => jobs[i].slice(1)),
-      +slots,
-      pattern,
-      details
-    );
+    const files = pooled.map((i) => jobs[i].slice(1));
+    const reports = reuse ? reuse(files) : await runPool(files, slots, pattern, details);
     for (const [index, i] of pooled.entries()) rows[i] = reports[index];
   }
   const width = Math.min(+slots, pending.length);
@@ -232,10 +241,12 @@ async function main() {
     for (const issue of row.errors ?? []) console.error('FAIL', row.file, issue.name, issue.error);
   }
   if (details) counts.rows = rows;
-  process.stdout.write('\n' + token + JSON.stringify(counts) + '\n');
+  return counts;
 }
 
-if (isMainThread) {
+if (scope) {
+  require('./reuse.cjs').worker(scope, runFile);
+} else if (isMainThread) {
   main().catch((err) => {
     console.error(err);
     // A failed worker launch can leave standbys waiting for a signal.
