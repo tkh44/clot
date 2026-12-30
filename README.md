@@ -31,6 +31,14 @@ clot --session      # press Enter to rerun after an edit
 
 Build the [optional native host](docs/fast.md#reuse-native-isolates) once for `clot --reuse`. With six reusable V8 isolates, the same 288 tests took **1.32 ms per edit** once the host was ready. [Compare 162 edits against Bun](BENCHMARKS.md#edit-to-result).
 
+## Command reference
+
+Run `clot --help` for Clot tests or `clot node --help` for Node suites. Each command has its own help, including `clot watch --help` and `clot list --help`.
+
+Read the manual with `man -l ./man/clot.1`. To make `man clot` available from any directory, run `install -Dm644 man/clot.1 ~/.local/share/man/man1/clot.1` on Linux.
+
+For agents and scripts, `clot --help --json` prints the CLI reference without loading tests. Use `clot --list --json` to inspect a plan and `clot --json` to run it. [Session protocol](docs/fast.md#interactive-reruns) · [Memory defaults](docs/fast.md#session-memory)
+
 ## Isolate one test
 
 The first test changes `PORT` in a fresh worker. The next test still sees the original value.

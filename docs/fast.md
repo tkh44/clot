@@ -39,12 +39,12 @@ Clot reloads local project modules between requests, restores global property de
 
 ### Session memory
 
-Each isolate loads its own Node environment and project dependencies. Start with one isolate to keep startup memory low. Node retains old ESM versions, so Clot replaces the host after 128 requests or when resident memory grows by 512 MiB from startup, whichever comes first.
+Each isolate loads its own Node environment and project dependencies. Start with one isolate to keep startup memory low. Node retains old ESM versions, so Clot replaces the host after 128 requests or when resident memory grows by 128 MiB for one isolate or 256 MiB for multiple isolates, whichever comes first.
 
-To reclaim memory sooner, lower the growth threshold with `--recycle-mib` (1–512). For example, use this command when running several sessions on one machine.
+Set `--recycle-mib` (1–512) to override the threshold. This example lowers it for a parallel session.
 
 ```sh
-clot --reuse --recycle-mib 128
+clot --reuse -j 4 --recycle-mib 128
 ```
 
 The threshold applies to RSS growth across the entire Node host. It excludes the baseline and cannot cap peak memory during a run. Clot checks after each request, delivers the report, then starts the replacement before announcing readiness. A project that allocates more than the threshold on every run will restart every time. See [memory measurements](../BENCHMARKS.md#session-memory) and [edit timings](../BENCHMARKS.md#edit-to-result).

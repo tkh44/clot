@@ -1,48 +1,5 @@
 namespace clot
 
-priv const HELP: str = """
-Clot  •  Run JavaScript and TypeScript tests
-clot [path substring] [options]
-
-  clot                  run all Clot tests
-  clot port             run files whose paths contain "port"
-  clot -t 'handles'     run matching test names
-  clot --reuse          press Enter to rerun in a warm native host
-  clot node             run existing node:test suites
-
-  --root PATH         project directory (default current directory)
-  -t REGEX            filter test names
-  -j N                maximum concurrent jobs (1–256)
-  --list              show matching files without running tests
-  --session           press Enter to rerun in a fresh Node process
-  --reuse             keep native isolates between runs (-j 1–16, default 1)
-  --recycle-mib N     replace a --reuse host after N MiB of RSS growth (1–512)
-  --pool              reuse one worker per slot across files
-  --isolate           fresh Node worker and V8 isolate per file
-  --prewarm           prepare up to 2 extra workers (requires --isolate)
-  --include GLOB      replace default test patterns (repeatable)
-  --exclude GLOB      exclude matching paths (repeatable)
-  --first TEXT        prioritize matching paths on the first round
-  --exclusive TEXT    run matching paths alone after the parallel queue
-  --fresh TEXT        keep matching paths out of persistent workers
-  --timeout-ms N      worker response deadline (default 120000)
-  --verbose           show captured output for passing jobs
-  --json              print a JSON plan or one report per round
-
-Run and profile node:test suites
-clot node|list|watch [path substring] [options]
-  --changed           watch affected imports and tests (shared engine)
-  --related FILE      follow literal filename references in JavaScript
-  --engine NAME       fresh (default), pool, embedded or shared (reuse threads across files)
-  --shards FILE       use a reviewed split plan with the shared engine
-  --resident N        cap persistent workers on mixed plans (0–16, default 6)
-  --repeat N          run N times, stop on failure
-  --profile DIR       write an offline HTML report and traces to a new directory
-  --cpu TEXT          sample matching paths ('*' for all, requires --profile)
-Finds *.test.* and *.spec.* JavaScript files. Clot tests also support TypeScript.
-Repeat --first, --exclusive, --fresh or --cpu to match additional paths.
-"""
-
 priv struct Options {
     root: str = ".",
     rules: Rules = Rules {},
@@ -88,6 +45,7 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
         i += 1
         if flag == "-h" || flag == "--help" {
             o.help = true
+            if i < args.len() && args[i] == "--json" { o.json = true }
             return .Some(move o)
         }
         if o.action == "fast" {
@@ -162,9 +120,9 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
     }
     if !o.reuse && o.recycle_mib != 0 { return .None }
     if o.reuse {
-        if o.recycle_mib == 0 { o.recycle_mib = 512 }
         if o.pool || o.isolate || o.jobs > 16 { return .None }
         if !explicit_jobs { o.jobs = 1 }
+        if o.recycle_mib == 0 { o.recycle_mib = if o.jobs == 1 { 128 } else { 256 } }
     }
     if o.session && (o.listing || o.verbose) { return .None }
     if o.pool && o.isolate { return .None }
@@ -181,11 +139,14 @@ priv fn drive() -> u8 needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Proc
     fails { std.sys.IoError, std.Malformed, NotFound } {
     let args = std.os.args()
     let .Some(o) = parse(args, std.os.cpu_count()) else {
-        std.sys.Stdio.eprintln("Invalid arguments.\n$HELP")
+        std.sys.Stdio.eprintln("Invalid arguments. Try clot --help or clot node --help.")
         return 2
     }
     if o.help {
-        std.sys.Stdio.write_out("$HELP\n")?
+        let text = if o.json { HELP_JSON } else if o.action == "run" { HELP_NODE }
+            else if o.action == "list" { HELP_LIST } else if o.action == "watch" { HELP_WATCH }
+            else { HELP_CLOT }
+        std.sys.Stdio.write_out("$text\n")?
         return 0
     }
     o.root = std.sys.Fs.resolve(o.root)?

@@ -1,0 +1,175 @@
+.TH CLOT 1 "" "Clot" "User Commands"
+.nh
+.ad l
+.SH NAME
+clot \- run JavaScript and TypeScript tests
+.SH SYNOPSIS
+.B clot
+[path substring] [options]
+.br
+.B clot node
+[path substring] [options]
+.br
+.B clot list
+[path substring] [options]
+.br
+.B clot watch
+[path substring] [options]
+.br
+.SH DESCRIPTION
+With no command, clot runs tests importing "clot" once and exits. The optional argument matches a case\-sensitive substring of a relative file path. Combine it with \-t to narrow the test names.
+.TP
+.B clot
+Run Clot tests once in one Node process. Filter by part of a file path.
+.TP
+.B clot node
+Run node:test suites in fresh processes by default.
+.TP
+.B clot list
+List node:test files without loading them.
+.TP
+.B clot watch
+Run node:test suites again when files change.
+.SH EXAMPLES
+.nf
+clot
+clot port \-t "opens"
+clot \%\-\-list \%\-\-json
+clot \%\-\-reuse
+clot node \%\-\-root ../app
+clot node \%\-\-engine shared \-j 4
+clot node \%\-\-profile out \%\-\-cpu "*"
+clot list \%\-\-json
+clot list \%\-\-include "test/**/*.js"
+clot watch parser
+clot watch \%\-\-engine shared \%\-\-changed
+.fi
+.SH SELECTION AND OUTPUT
+.TP
+.B \%\-\-root DIR
+Search from DIR (default current directory).
+.TP
+.B \-t REGEX
+Match test names at run time. Listing does not load cases or apply this filter.
+.TP
+.B \%\-\-include GLOB
+Replace the default file patterns. Quote globs to prevent shell expansion. Repeatable.
+.TP
+.B \%\-\-exclude GLOB
+Omit matching paths, even when included. Repeatable.
+.TP
+.B \%\-\-first TEXT
+Prioritize paths containing TEXT. Repeatable.
+.TP
+.B \%\-\-exclusive TEXT
+Run matching files alone at the end. Repeatable.
+.TP
+.B \%\-\-fresh TEXT
+Give matching files a fresh worker or process. Repeatable.
+.TP
+.B \-j N
+Parallel slots, 1..256. Reuse defaults to one. Parallel modes use half the CPU count rounded down, clamped to 1..16. With \%\-\-reuse, N is 1..16. Plain clot runs its ordinary files sequentially.
+.TP
+.B \%\-\-timeout\-ms N
+Deadline in ms, 1..86400000 (default 120000). For a single Clot run this covers the whole process. Sessions time startup and each run separately. Waiting for input is free. Node suites use worker deadlines.
+.TP
+.B \%\-\-json
+Write plans or reports to stdout. Use \%\-\-help \%\-\-json for the complete CLI reference without running tests.
+.TP
+.B \%\-\-verbose
+Show captured output for passing jobs. Unavailable in Clot sessions.
+.TP
+.B \-h, \%\-\-help
+Print help and exit.
+.SH CLOT TESTS
+.TP
+.B \%\-\-list
+List matching JS and TS files without loading.
+.TP
+.B \%\-\-session
+Press Enter to run in a fresh process. q quits. Sessions reject \%\-\-list and \%\-\-verbose.
+.TP
+.B \%\-\-reuse
+Keep a native session warm. Implies \%\-\-session. Requires the native build. Incompatible with \%\-\-pool and \%\-\-isolate.
+.TP
+.B \%\-\-recycle\-mib N
+Reuse growth in MiB (128 single, 256 parallel). Defaults to 128 MiB for one isolate and 256 MiB for multiple isolates.
+.TP
+.B \%\-\-pool
+Share a worker across files in each slot. Incompatible with \%\-\-isolate.
+.TP
+.B \%\-\-isolate
+Start a fresh worker for each file.
+.TP
+.B \%\-\-prewarm
+Prepare workers ahead of time with \%\-\-isolate.
+.SH NODE OPTIONS
+.TP
+.B \%\-\-related FILE
+Follow literal filename references. The search can miss dynamic and extensionless imports.
+.TP
+.B \%\-\-engine NAME
+fresh (default), shared, pool or embedded. Fresh starts a process per file. Shared reuses threads across files. Pool and embedded keep eligible CommonJS files resident. Embedded requires the native build.
+.TP
+.B \%\-\-resident N
+Mixed pool or embedded slots, 0..16 (default 6). This cap applies to mixed plans only.
+.TP
+.B \%\-\-changed (clot watch)
+Watch affected files with \%\-\-engine shared. Incompatible with \%\-\-related. Partial reports set partial to true.
+.TP
+.B \%\-\-repeat N (clot node)
+Run 1..10000 rounds. Stop on failure. Defaults to one round.
+.TP
+.B \%\-\-profile DIR (clot node)
+Create DIR for an HTML report and traces. DIR must not exist. The report may contain paths and test names.
+.TP
+.B \%\-\-cpu TEXT (clot node)
+Sample matching paths with \%\-\-profile. Use a quoted "*" for all paths. Repeatable.
+.TP
+.B \%\-\-shards FILE (clot node)
+Load a split plan with \%\-\-engine shared. Requires an unfiltered test name selection.
+.SH FILES
+Clot searches recursively for *.test.* and *.spec.* with js, mjs, cjs, ts, mts or cts extensions. The node, list and watch commands select JavaScript only. Discovery skips hidden entries, symlinks, node_modules, dist, build, coverage and profiles.
+.TP
+.B clot.json
+Optional file in the project root. Keys include, exclude, first, fresh and exclusive accept arrays of strings. Unknown keys fail. Command\-line includes replace configured includes. Other rules accumulate. In glob patterns, * matches within a segment and ** matches complete path segments.
+.SH SESSIONS
+Each Enter or run line triggers discovery and execution. Send q or close stdin to return the last status, initially zero. A failed assertion permits another run. A missing report or timeout ends the session.
+.PP
+With \%\-\-reuse, local modules reload but installed packages, listeners and nested mutations can survive. TypeScript entry files get fresh workers. Use \%\-\-fresh for files that need native addons or exit hooks.
+.PP
+The host restarts after 128 requests or the configured RSS growth above startup, whichever comes first. Memory checks occur between runs. A single run can exceed the threshold.
+.SH AUTOMATION
+clot \%\-\-help \%\-\-json prints one reference object with schemaVersion, commands, positional, aliases, defaults, options, examples, exitCodes and protocol. It does not discover or run tests.
+.PP
+One JSON object per line with \%\-\-json. Diagnostics use stderr.
+.PP
+Check exit status even when stdout is empty. A failed assertion may still produce a complete report.
+.TP
+.B list
+parallel and exclusive contain relative file paths.
+.TP
+.B clot
+files, passed, failed, skipped and rows. Counts refer to cases.
+.TP
+.B node
+jobs, tests, failed, skipped and rows. failed counts jobs.
+.TP
+.B session
+Wait for {"ready":true}, send run followed by a newline, read one report, then wait for ready again. Send q followed by a newline to quit. EOF before a requested report means failure.
+.SH EXIT STATUS
+.TP
+.B 0
+Success, including help or a nonempty file list.
+.TP
+.B 1
+Test failure or incomplete execution.
+.TP
+.B 2
+Invalid input, empty selection or runner error.
+.SH COMPATIBILITY
+clot fast is an alias for clot. clot run is an alias for clot node. Node\-specific options such as \%\-\-engine and \%\-\-profile select the Node runner when the command is omitted.
+.SH REQUIREMENTS
+Keep native/ beside the executable. TypeScript requires the Oxc dependencies from npm ci \%\-\-ignore\-scripts. Build \%\-\-reuse and the embedded engine with ./native/build.sh on Linux using C++20 and headers matching Node. NODE_INCLUDE overrides the header directory.
+.SH SEE ALSO
+node(1)

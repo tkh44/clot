@@ -31,7 +31,8 @@ function check(cases, files, tag) {
 
 async function openRunner(key, dir, files) {
   const watch = key === 'watch';
-  const args = key === 'before' ? [] : ['--reuse', '-j', key === 'serial' ? '1' : '6'];
+  const args =
+    key === 'before' ? [] : ['--reuse', '--recycle-mib', '512', '-j', key === 'serial' ? '1' : '6'];
   const start = performance.now();
   const child = spawn(
     watch ? bun : key === 'before' ? resolve(baseline) : bin,

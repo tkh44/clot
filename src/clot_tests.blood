@@ -173,16 +173,16 @@ test "fast mode opts into TypeScript discovery without changing node:test select
     assert parse(["fast", "--engine", "shared"], 4) is .None
 }
 
-test "native reuse requires session mode and an explicit parallelism choice" {
+test "native reuse defaults to one isolate and scales the RSS threshold" {
     let .Some(o) = parse(["fast", "--session", "--reuse"], 32) else { assert false; return }
-    assert o.jobs == 1 && o.reuse && o.recycle_mib == 512
-    let .Some(low) = parse(["fast", "--session", "--reuse", "--recycle-mib", "128"], 32) else { assert false; return }
-    assert low.recycle_mib == 128
+    assert o.jobs == 1 && o.reuse && o.recycle_mib == 128
+    let .Some(custom) = parse(["fast", "--session", "--reuse", "--recycle-mib", "512"], 32) else { assert false; return }
+    assert custom.recycle_mib == 512
     assert parse(["fast", "--session", "--recycle-mib", "128"], 32) is .None
     assert parse(["fast", "--session", "--reuse", "--recycle-mib", "0"], 32) is .None
     assert parse(["fast", "--session", "--reuse", "--recycle-mib", "513"], 32) is .None
     let .Some(wide) = parse(["fast", "-j", "6", "--reuse", "--session"], 32) else { assert false; return }
-    assert wide.jobs == 6
+    assert wide.jobs == 6 && wide.recycle_mib == 256
     let .Some(short) = parse(["--reuse"], 32) else { assert false; return }
     assert short.session && short.reuse && short.jobs == 1
     assert parse(["--reuse", "--engine", "pool"], 32) is .None

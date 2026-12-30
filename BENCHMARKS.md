@@ -69,7 +69,7 @@ Each edit renames 12 cases in one file. The clock starts before the write. Clot 
 
 ![Median time from report to next ready signal drops from about 14 milliseconds to 2–8 microseconds](docs/ready.svg)
 
-The six-isolate host took **84–86 ms** to start, up from 15–16 ms. It restarts after 128 requests or 512 MiB of resident memory growth. The client times the gap between reading the report and reading the next ready signal. Both can arrive together. The median hides the occasional restart, especially on the catalog where each isolate loads a new copy of the fixture on every run.
+The six-isolate host took **84–86 ms** to start, up from 15–16 ms. This benchmark pins `--recycle-mib 512` to reproduce the original run. The current defaults are 128 MiB for one isolate and 256 MiB for multiple isolates. All settings also restart after 128 requests. The client times the gap between reading the report and reading the next ready signal. Both can arrive together. The median hides the occasional restart, especially on the catalog where each isolate loads a new copy of the fixture on every run.
 
 | Six isolates | Edit to result p95 | Mean wait after result | Longest wait |
 | --- | ---: | ---: | ---: |

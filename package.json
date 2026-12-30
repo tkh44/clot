@@ -17,7 +17,7 @@
   "scripts": {
     "format": "oxfmt --write \"**/*.{js,cjs,mjs,ts,cts,mts}\"",
     "format:check": "oxfmt --check \"**/*.{js,cjs,mjs,ts,cts,mts}\"",
-    "lint": "oxlint --deny-warnings native test bench examples",
+    "lint": "oxlint --deny-warnings native test bench examples docs/cli.cjs",
     "test": "node --test test/*.test.cjs",
     "bench": "node bench/fast.cjs",
     "bench:startup": "node bench/startup.cjs"
