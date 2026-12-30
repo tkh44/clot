@@ -91,6 +91,23 @@ git worktree add --detach ../clot-session-before c28dd4e
 node bench/reuse.cjs ../clot-session-before/clot > reuse-local.json
 ```
 
+## Session memory
+
+On the catalog workload, six isolates with `--recycle-mib 256` reduced median memory between runs by 30% and added about 5 ms per run on average. A single isolate with `--recycle-mib 128` used the least memory.
+
+| Isolates | RSS growth setting (MiB) | Startup (MiB) | Median ready (MiB) | Max ready (MiB) | Restarts | Mean run to ready |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 512 | 58 | 190 | 257 | 0 | 34.04 ms |
+| 1 | 256 | 58 | 191 | 259 | 0 | 34.00 ms |
+| 1 | 128 | 58 | 146 | 183 | 2 | 37.63 ms |
+| 6 | 512 | 159 | 384 | 666 | 3 | 20.14 ms |
+| 6 | 256 | 158 | 269 | 395 | 6 | 25.02 ms |
+| 6 | 128 | 159 | 236 | 271 | 12 | 35.18 ms |
+
+Run `node bench/memory.cjs` after building the native host on Linux. The [harness](bench/memory.cjs) runs the same 72 queries 64 times per setting without edits. Each timing includes the wait for the next ready signal, including restarts. Initial startup and memory sampling are outside the timer.
+
+Memory columns sum proportional set size (PSS) for Blood and the Node host from Linux `smaps_rollup`. Shared pages count proportionally. Ready samples reflect memory retained between runs and miss transient peaks. The [recycle setting](docs/fast.md#session-memory) uses the Node host’s resident set size (RSS) above startup. Actual memory depends on the project.
+
 ## Clot and Bun
 
 Bun won all three fresh-launch comparisons. Most of the one-file gap was already visible with an empty script. Running `empty.mjs` took **2.08 ms** with Bun and **12.34 ms** with Node. Blood took **0.93 ms** to start Clot and list one file. These are independent process measurements. They include shutdown and cannot be added up as phases of a run.

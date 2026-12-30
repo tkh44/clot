@@ -2,7 +2,7 @@
 
 // The native pool keeps one Node environment and libuv loop per thread.
 // Each call returns only after every active thread has drained its loop.
-exports.host = async function host(entry, token, slots, pattern, details, execute) {
+exports.host = async function host(entry, token, slots, pattern, details, execute, recycleMiB) {
   let pool;
   try {
     pool = require('./embed.node');
@@ -30,8 +30,8 @@ exports.host = async function host(entry, token, slots, pattern, details, execut
     });
   }
   // Versioned ESM graphs can retain large fixtures. Ask Blood to replace
-  // this host between requests if its resident memory grows by 512 MiB.
-  const recycleAt = process.memoryUsage.rss() + 512 * 1024 * 1024;
+  // this host between requests if its resident memory grows past the requested threshold.
+  const recycleAt = process.memoryUsage.rss() + recycleMiB * 1024 * 1024;
   const input = require('node:readline').createInterface({ input: process.stdin });
   process.stdout.write(token + ' ready\n');
   for await (const line of input) {

@@ -527,3 +527,23 @@ test('native sessions fail closed on unfinished or late work and reject process 
   write('bad.test.cjs', "require('clot').test('hang',()=>{while(true){}})");
   assert.equal(run('--timeout-ms', '350').status, 2);
 });
+
+test('a low RSS growth threshold replaces the host after delivering the report', (t) => {
+  const { write, invoke } = fixture(t);
+  write(
+    'memory.test.mjs',
+    `
+    import {test} from 'clot';
+    const bytes = Buffer.alloc(16 * 1024 * 1024, 1);
+    test(String(process.pid), () => { if (!bytes[0]) throw Error('fixture'); });
+  `
+  );
+  const result = invoke('run\nrun\nq\n', '--session', '--reuse', '--recycle-mib', '1', '--json');
+  assert.equal(result.status, 0, result.stderr);
+  const lines = result.stdout.trim().split('\n').map(JSON.parse);
+  assert.deepEqual(
+    lines.map((line) => line.ready ?? line.passed),
+    [true, 1, true, 1, true]
+  );
+  assert.notEqual(lines[1].rows[0].cases[0].name, lines[3].rows[0].cases[0].name);
+});

@@ -2,7 +2,7 @@
 
 ```sh
 clot fast [path substring] [--root DIR] [-t REGEX] [--list] [--json]
-clot fast --session [--reuse [-j N]]
+clot fast --session [--reuse [-j N] [--recycle-mib N]]
 clot fast --pool [-j N]
 clot fast --isolate [--prewarm] [-j N]
 ```
@@ -36,7 +36,17 @@ Press Enter after each edit. Blood rediscovers the files and sends the plan to a
 
 Clot reloads local project modules between requests, restores global property descriptors and resets the environment. Installed packages, nested mutations, listeners and unreferenced timers can survive. Use `--fresh TEXT` for files that need a new worker, register process exit hooks, import native addons or load TypeScript from JavaScript. TypeScript entry files already get fresh workers. Use plain `--session` for a new process per run. Omit `--pool` and `--isolate` with `--reuse`.
 
-Node retains old ESM versions. Clot replaces the host after 128 requests or when resident memory grows by 512 MiB from startup. It checks between runs, so a single request can exceed that threshold. The restart delays the next ready signal. See [edit timings and restart costs](../BENCHMARKS.md#edit-to-result).
+### Session memory
+
+Each isolate loads its own Node environment and project dependencies. Start with one isolate to keep startup memory low. Node retains old ESM versions, so Clot replaces the host after 128 requests or when resident memory grows by 512 MiB from startup, whichever comes first.
+
+To reclaim memory sooner, lower the growth threshold with `--recycle-mib` (1–512). For example, use this command when running several sessions on one machine.
+
+```sh
+clot fast --session --reuse --recycle-mib 128
+```
+
+The threshold applies to RSS growth across the entire Node host. It excludes the baseline and cannot cap peak memory during a run. Clot checks after each request, delivers the report, then starts the replacement before announcing readiness. A project that allocates more than the threshold on every run will restart every time. See [memory measurements](../BENCHMARKS.md#session-memory) and [edit timings](../BENCHMARKS.md#edit-to-result).
 
 ## Test API
 

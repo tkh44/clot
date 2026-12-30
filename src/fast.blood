@@ -95,6 +95,7 @@ priv fn fast_session(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.
         let token = "__CLOT_SESSION_${std.sys.Clock.now()}__"
         let cmd = fast_command(o, token)?
         std.sys.arg(mut cmd, if o.reuse { "--reuse" } else { "--standby" })
+        if o.reuse { std.sys.arg(mut cmd, "${o.recycle_mib}") }
         let opts = std.sys.SpawnOptions.piped()
         opts.stderr = .Inherit
         let child = std.sys.spawn_io(cmd, opts)?

@@ -6,6 +6,7 @@ clot fast [path substring] [--session [--reuse]] [--pool | --isolate [--prewarm]
   fast                run tests importing { test, expect } from 'clot' in one Node process
   --session           prepare a fresh Node process for each Enter or run line
   --reuse             keep native isolates between session runs (-j 1–16, default 1)
+  --recycle-mib N     replace a --reuse host after N MiB of RSS growth (default 512)
   --pool              reuse one worker per slot across files (fast only)
   --isolate           fresh Node worker and V8 isolate per file (fast only)
   --prewarm           prepare up to 2 extra workers ahead of time (requires --isolate)
@@ -53,6 +54,7 @@ priv struct Options {
     timeout_ms: u64 = 120000,
     session: bool = false,
     reuse: bool = false,
+    recycle_mib: u64 = 0,
     pool: bool = false,
     isolate: bool = false,
     prewarm: bool = false,
@@ -105,6 +107,10 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
             "--shards" => o.shards = value.clone(),
             "--profile" => o.profile = value.clone(),
             "--cpu" => o.cpu.push(value.clone()),
+            "--recycle-mib" => {
+                o.recycle_mib = std.num.parse_u64(value) ?? 0
+                if o.recycle_mib == 0 || o.recycle_mib > 512 { return .None }
+            },
             "--resident" => {
                 o.resident = std.num.parse_u64(value) ?? 17
                 if o.resident > 16 { return .None }
@@ -134,7 +140,9 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
         }
         i += 1
     }
+    if !o.reuse && o.recycle_mib != 0 { return .None }
     if o.reuse {
+        if o.recycle_mib == 0 { o.recycle_mib = 512 }
         if !o.session || o.pool || o.isolate || o.jobs > 16 { return .None }
         if !explicit_jobs { o.jobs = 1 }
     }

@@ -170,7 +170,15 @@ async function main() {
   const pattern = filter ? new RegExp(filter) : null;
   const details = mode === 'json';
   if (jobs[0] === '--reuse') {
-    return require('./reuse.cjs').host(__filename, token, +slots, pattern, details, execute);
+    return require('./reuse.cjs').host(
+      __filename,
+      token,
+      +slots,
+      pattern,
+      details,
+      execute,
+      +jobs[1]
+    );
   }
   if (jobs[0] === '--standby') {
     // Initialize ESM and Clot's CommonJS bridge before receiving any test paths.
