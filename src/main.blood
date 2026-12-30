@@ -1,7 +1,13 @@
 namespace clot
 
 priv const HELP: str = """
-Clot  •  Run and profile node:test suites
+Clot  •  Run JavaScript and TypeScript tests
+clot fast [path substring] [--isolate] [-j N] [-t REGEX] [--list] [--json]
+  fast                run tests importing { test, expect } from 'clot' in one Node process
+  --isolate           fresh Node worker and V8 isolate per file (fast only)
+  --list              list JavaScript and TypeScript files without running (fast only)
+
+Run and profile node:test suites
 clot [run|list|watch] [path substring] [options]
   --root PATH         project directory (default current directory)
   -t REGEX            select Node test names
@@ -41,6 +47,8 @@ priv struct Options {
     cpu: Vec<str> = [],
     repeat: u64 = 1,
     timeout_ms: u64 = 120000,
+    isolate: bool = false,
+    listing: bool = false,
     changed: bool = false,
     verbose: bool = false,
     json: bool = false,
@@ -50,7 +58,7 @@ priv struct Options {
 priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
     let o = Options { jobs: std.num.clamp(cpus / 2, 1, 16) }
     let i: u64 = 0
-    if args.len() > 0 && (args[0] == "list" || args[0] == "watch" || args[0] == "run") {
+    if args.len() > 0 && (args[0] == "fast" || args[0] == "list" || args[0] == "watch" || args[0] == "run") {
         o.action = args[0].clone()
         i += 1
     }
@@ -60,6 +68,11 @@ priv fn parse(args: Vec<str>, cpus: u64) -> Option<Options> {
         if flag == "-h" || flag == "--help" {
             o.help = true
             return .Some(move o)
+        }
+        if o.action == "fast" {
+            if flag == "--isolate" { o.isolate = true; continue }
+            if flag == "--list" { o.listing = true; continue }
+            if flag == "--engine" || flag == "--resident" || flag == "--related" { return .None }
         }
         if flag == "--changed" { o.changed = true; continue }
         if flag == "--verbose" { o.verbose = true; continue }
@@ -155,6 +168,7 @@ priv fn drive() -> u8 needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Proc
 
 priv fn run_plan(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
     fails { std.sys.IoError, std.Malformed, NotFound } {
+    if o.action == "fast" { return fast(o)? }
     if o.engine != "fresh" && o.action != "list" { return persistent(o)? }
     let history: Map<str, u64> = Map.new()
     let remaining = o.repeat

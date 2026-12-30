@@ -71,7 +71,10 @@ const origRegisterHooks = moduleApi.registerHooks;
 origRegisterHooks.call(moduleApi, {
   resolve(specifier, context, next) {
     const mappedParent = requireEsmRealUrls.get(context.parentURL);
-    const result = next(specifier, mappedParent ? { ...context, parentURL: mappedParent } : context);
+    const result = next(
+      specifier,
+      mappedParent ? { ...context, parentURL: mappedParent } : context
+    );
     if (!result.url.startsWith(base) || result.url.includes('/node_modules/')) return result;
     const filePath = fileURLToPath(result.url);
     inputs?.add(filePath.slice(root.length));

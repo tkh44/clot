@@ -205,3 +205,56 @@ comparison('vitest.svg', require('./results/paired/compare-1cbddd5.json'));
 targets();
 
 require('./trends.cjs')({ chart, label, box, median, ms, rule, muted, ink, mint, coral, lilac });
+
+function fastComparison() {
+  const { workloads, rounds } = require('./results/fast.json');
+  const series = [
+    ['fast', 'Clot fast', mint],
+    ['uvu', 'uvu', lilac],
+    ['vitestSingle', 'Vitest · 1 thread', muted],
+    ['isolated', 'Clot · isolated', mint],
+    ['node', 'Node · processes', ink],
+    ['vitest', 'Vitest · 6 threads', muted],
+  ];
+  const columns = [
+    ['single', 'One file'],
+    ['tiny', 'Tiny assertions'],
+    ['catalog', 'Filter and sort'],
+  ];
+  const max = Math.max(
+    ...Object.values(workloads).flatMap((w) => Object.values(w.samples).map(median))
+  );
+  const parts = [];
+  for (const [i, [id, title]] of columns.entries()) {
+    const x = 252 + i * 244;
+    const w = workloads[id];
+    parts.push(
+      label(x, 145, title, 20, ink, 'start', 600),
+      label(
+        x,
+        171,
+        w.files + ' ' + (w.files === 1 ? 'file' : 'files') + ' · ' + w.total + ' tests',
+        16,
+        muted
+      )
+    );
+    for (const [j, [runner, name, color]] of series.entries()) {
+      const y = 215 + j * 55 + (j >= 3 ? 17 : 0);
+      if (!i) parts.push(label(32, y, name, 19, color, 'start', 600));
+      const value = median(w.samples[runner]);
+      parts.push(
+        box(x, y - 12, (value / max) * 130, 12, color, 3),
+        label(x + 222, y, ms(value), 18, color, 'end', 600)
+      );
+    }
+  }
+  parts.push(box(32, 352, 936, 1, rule));
+  chart(
+    'fast.svg',
+    'Time from launch to exit',
+    550,
+    `Median of ${rounds} fresh runs · Same assertions · Common scale across all three workloads · Lower is faster`,
+    parts
+  );
+}
+fastComparison();

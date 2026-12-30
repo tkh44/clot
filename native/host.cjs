@@ -17,7 +17,7 @@ function writeFrame(payload) {
   // A single writeSync can send only a prefix to a nonblocking pipe.
   // Wait for the stream to flush the entire frame, including the newline.
   return new Promise((resolve, reject) => {
-    process.stdout.write(line, (err) => err ? reject(err) : resolve());
+    process.stdout.write(line, (err) => (err ? reject(err) : resolve()));
   });
 }
 
@@ -76,7 +76,7 @@ function request(job, index) {
 }
 
 async function shared(jobs, round) {
-  const rows = new Array(jobs.length);
+  const rows = [];
   const width = Math.min(jobs.length, jobs[0].width);
   // The file inventory is only for the host's watcher.
   delete jobs[0].watch;

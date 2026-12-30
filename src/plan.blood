@@ -27,10 +27,11 @@ priv fn plan(o: Options, paths: Vec<str>, mut jobs: Vec<Job>, mut solo: Vec<Job>
     let rules = rules_for(o)?
     let selected = related(o.root, paths, o.related)?
     for path in paths {
-        if !path.contains(o.filter) || !selected_file(rules, path) { continue }
+        if !path.contains(o.filter) || !selected_file(rules, path, o.action == "fast") { continue }
         if !o.related.is_empty() && !selected.contains(path) { continue }
         let priority: u64 = if (rules.first.any { s => path.contains(s) }) { 1 } else { 0 }
-        let job = node_test(path, o.pattern, priority)
+        let job = if o.action == "fast" { Job { label: path.clone(), args: [], priority } }
+            else { node_test(path, o.pattern, priority) }
         job.fresh = rules.fresh.any { s => path.contains(s) }
         if (rules.exclusive.any { s => path.contains(s) }) { solo.push(move job) }
         else { jobs.push(move job) }

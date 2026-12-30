@@ -1,0 +1,31 @@
+{
+  "name": "clot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small test API for Clot's one-process and isolated runners",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./native/api.d.ts",
+      "default": "./native/api.cjs"
+    }
+  },
+  "files": [
+    "native/api.cjs",
+    "native/api.d.ts"
+  ],
+  "scripts": {
+    "format": "oxfmt --write \"**/*.{js,cjs,mjs,ts,cts,mts}\"",
+    "format:check": "oxfmt --check \"**/*.{js,cjs,mjs,ts,cts,mts}\"",
+    "lint": "oxlint --deny-warnings native test bench examples",
+    "test": "node --test test/*.test.cjs",
+    "bench": "node bench/fast.cjs"
+  },
+  "devDependencies": {
+    "oxc-transform": "0.165.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "uvu": "0.5.6",
+    "vitest": "5.1.2"
+  }
+}

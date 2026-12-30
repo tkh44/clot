@@ -1,5 +1,34 @@
 # Benchmarks
 
+## Fast mode
+
+![Time from CLI launch to process exit for six runner configurations](docs/fast.svg)
+
+On Linux x86-64, Ryzen 9 9950X3D, Node 26.15.1 and Blood 0.0.25, we rotated six configurations over 12 trials per workload. Each sample starts a new CLI process with output captured and ends when it exits. The files and installed dependencies are already on disk. Filesystem caches can be warm. The benchmark excludes fixture generation and report parsing.
+
+| Runner | One file, 12 tests | 24 files, 288 tests | Six files, 72 queries |
+| --- | ---: | ---: | ---: |
+| Clot fast | 16.78 ms | 24.55 ms | 60.83 ms |
+| uvu 0.5.6 | 23.24 ms | 31.98 ms | 68.00 ms |
+| Vitest 5.1.2, one thread, isolation off | 179.07 ms | 209.13 ms | 232.78 ms |
+| Clot fast, isolated | 26.94 ms | 61.18 ms | 47.54 ms |
+| Node, process isolation | 52.69 ms | 153.58 ms | 73.56 ms |
+| Vitest 5.1.2, threads, isolation on | 180.07 ms | 338.58 ms | 204.26 ms |
+
+The [harness](bench/fast.cjs) writes matched ESM cases with each runner's registration API and identical Node strict assertions. The first two selections use integer arithmetic. In the last selection each case filters and sorts a 24,000-row catalog and checks the top ten. One-process runs can reuse the catalog. Isolated files pay to initialize it again and can compute in parallel. The last three configurations allow up to six jobs.
+
+A separate untimed run records every completed case name and compares the multiset with the expected selection. Every timed command must exit successfully with the expected pass count. Clot prints a summary, Node emits TAP, Vitest uses its dot reporter and uvu uses its normal CLI output with color disabled. Report detail, transforms and isolation differ. This exercise measures CLI feedback on these fixtures. It does not cover watch latency, mocks, bundling, browser tests or general application speed.
+
+```sh
+npm ci --ignore-scripts
+blood build --release clot.main -o ./clot
+node bench/fast.cjs > fast-local.json
+```
+
+[Recorded samples](bench/results/fast.json) include every time in milliseconds. Use `ROUNDS=1` for a smoke test.
+
+## Earlier node:test comparisons
+
 We rebuilt [759e6a9](https://github.com/tkh44/clot/commit/759e6a9) and [1cbddd5](https://github.com/tkh44/clot/commit/1cbddd5) from source. The second revision includes the [worker changes](https://github.com/tkh44/clot/commit/d7480b2) and a follow-up fix for incomplete responses on large reports and embedded shutdown. The first attempt with d7480b2 timed out on fast-json-stringify. We discarded the incomplete series, added a 300 KB regression test and restarted every benchmark with the corrected build.
 
 All measurements used the same Linux x86-64 workstation, AMD Ryzen 9 9950X3D, Node 26.15.1, npm 11.21.3 and Blood 0.0.25. Profiling was off. The charts use medians. Percentages measure elapsed time change relative to the earlier Clot build, calculated before rounding. Negative values mean less time. Gray bars mark changes smaller than 2% in either direction for readability. The shading does not indicate statistical significance.
@@ -29,7 +58,7 @@ Each CLI timing spans startup through exit, including output capture and excludi
 
 - [Four original projects](bench/results/paired/targets.json) have six trials per runner. Both builds use the same plan generated once per project from a successful fresh reference. Marked, Nano ID and Pino split reviewed independent groups within slow files. Fastify runs whole files. Plan preparation is separate and recorded as `preparationMs`. Split suites can repeat setup, so the [harness](bench/targets.cjs) compares nested test paths per file and counts cases independently of repeated suite wrappers.
 - [Four larger projects](bench/results/paired/large.json) have four trials per runner. The [harness](bench/large.cjs) compares suite names and counts as well. All files run whole. Four Commander.js files with the `.cjs` extension, four fast-json-stringify files that mutate the timezone and one markdown-it file that checks `isMainThread` run in fresh processes on both builds.
-- GraphQL.js uses the same [experimental discovery patch](bench/typescript.patch) on both builds. Node handles type stripping. The regular Clot build discovers JavaScript tests only. GraphQL.js normally uses single-process testing. With those isolation settings and TAP reporting its Node median was **1,450.3 ms** versus **1,188 ms** for Clot, a **1.22×** ratio. The chart's six-slot Node baseline of 3,015.5 ms gives a larger 2.54× ratio.
+- GraphQL.js uses the same [experimental discovery patch](bench/typescript.patch) on both builds. Node handles type stripping. The node:test command discovers JavaScript tests only. The newer fast command discovers TypeScript tests using the Clot API. GraphQL.js normally uses single-process testing. With those isolation settings and TAP reporting its Node median was **1,450.3 ms** versus **1,188 ms** for Clot, a **1.22×** ratio. The chart's six-slot Node baseline of 3,015.5 ms gives a larger 2.54× ratio.
 
 A matching test list cannot establish isolation. Shared workers can retain mutable package state. Check behavior with the default fresh engine on your own project.
 

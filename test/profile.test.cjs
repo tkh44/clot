@@ -12,7 +12,7 @@ const {
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { NODE_TEST_CONTEXT, ...env } = process.env;
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
 const bin = join(__dirname, '..', 'clot');
 const { load, flame } = require('../native/report.cjs');
 function setup(t) {

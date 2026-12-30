@@ -5,7 +5,7 @@ const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { createInterface } = require('node:readline');
-const { NODE_TEST_CONTEXT, ...env } = process.env;
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
 const bin = join(__dirname, '..', 'clot');
 function fixture(t, engine) {
   const cwd = mkdtempSync(join(tmpdir(), 'clot-pool-'));

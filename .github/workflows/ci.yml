@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '26.15.1'
+      - run: npm ci --ignore-scripts
+      - run: npm run format:check
+      - run: npm run lint
       - name: Install Blood 0.0.25
         working-directory: ${{ runner.temp }}
         run: |
@@ -31,10 +34,12 @@ jobs:
           blood test
           blood build --release clot.main -o ./clot
           ./native/build.sh
-      - name: Exercise all four engines
+      - name: Exercise fast mode and all node:test engines
         run: |
+          ./clot fast --root examples/fast
           node --test test/*.test.cjs
           node bench/run.cjs
+          ROUNDS=1 node bench/fast.cjs
       - name: Verify README charts against recorded timings
         run: |
           node bench/charts.cjs

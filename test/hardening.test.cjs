@@ -14,7 +14,7 @@ const {
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline');
-const { NODE_TEST_CONTEXT, ...env } = process.env;
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
 const rootDir = join(__dirname, '..');
 const bin = join(rootDir, 'clot');
 const splitScript = join(rootDir, 'native', 'split.cjs');
@@ -267,7 +267,11 @@ test(
       `
     );
     write('b.test.cjs', "require('node:test')('unrelated', () => {});");
-    const child = spawn(bin, ['watch', '--engine', 'shared', '--changed', '--json', '-j', '1'], options);
+    const child = spawn(
+      bin,
+      ['watch', '--engine', 'shared', '--changed', '--json', '-j', '1'],
+      options
+    );
     t.after(() => child.kill());
     let stderr = '';
     child.stderr.on('data', (d) => {
@@ -564,11 +568,14 @@ test('bench/run.cjs --profile <existing> exits 2 cleanly and preserves existing 
 
 test('shared flushes a result larger than the stdout pipe before accepting another round', (t) => {
   const { write, run } = makeFixture(t, 'clot-large-frame-');
-  write('large.test.cjs', `
+  write(
+    'large.test.cjs',
+    `
     require('node:test')('large output', () => {
       process.stderr.write('x'.repeat(300000) + ' end');
     });
-  `);
+  `
+  );
   const res = run('--engine', 'shared', '--json', '--repeat', '2', '--timeout-ms', '3000');
   assert.equal(res.status, 0, res.stderr);
   const reports = res.stdout.trim().split('\n').map(JSON.parse);

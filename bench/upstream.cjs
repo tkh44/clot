@@ -63,7 +63,7 @@ function signature(tap) {
 }
 
 function prepare(project, base, concurrency = slots, runner = bin) {
-  const { name, repo, rev, patterns, nodeImportsOnly } = project;
+  const { repo, rev, patterns, nodeImportsOnly } = project;
   const cwd = join(base, repo.split('/')[1]);
   const options = { ...limit, cwd };
   assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], options).trim(), rev);

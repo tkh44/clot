@@ -1,0 +1,65 @@
+namespace clot
+
+@derive(std.Json, Copy)
+priv struct FastCounts {
+    files: u64,
+    passed: u64,
+    failed: u64,
+    skipped: u64,
+}
+
+// One launch, including for an isolated run. Each path gets its own argv
+// entry, so spaces and shell metacharacters need no escaping.
+priv fn fast(o: Options) -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed, NotFound } {
+    let jobs: Vec<Job> = []
+    let solo: Vec<Job> = []
+    plan(o, sources(o)?, mut jobs, mut solo)?
+    let total = jobs.len() + solo.len()
+    if total == 0 { std.sys.Stdio.eprintln("No matching files"); return 2 }
+    if o.listing {
+        print_plan(jobs, solo, o.json)?
+        return 0
+    }
+    let cmd = std.sys.command("node")
+    let dir = std.path.parent(std.sys.Process.self_path()?)?
+    std.sys.in_dir(mut cmd, o.root)
+    std.sys.timeout(mut cmd, o.timeout_ms * 1_000_000)
+    let token = "__CLOT_FAST_${std.sys.Clock.now()}__"
+    std.sys.arg(mut cmd, std.path.join(dir, "native/fast.cjs"))
+    std.sys.arg(mut cmd, token)
+    std.sys.arg(mut cmd, o.pattern)
+    std.sys.arg(mut cmd, "${o.jobs}")
+    std.sys.arg(mut cmd, if o.json { "json" } else { "summary" })
+    for job in jobs {
+        let mode = if o.isolate || job.fresh { "i" } else { "s" }
+        std.sys.arg(mut cmd, "$mode${job.label}")
+    }
+    for job in solo { std.sys.arg(mut cmd, "x${job.label}") }
+    let out = std.sys.Process.run_status(cmd)?
+    if !out.stderr.is_empty() { std.sys.Stdio.eprintln(out.stderr) }
+    // An exit(0) or unresolved promise can end Node without finishing the run.
+    let payload = ""
+    for line in out.stdout.lines() {
+        if line.starts_with(token) { payload = line[token.len()..line.len()].clone() }
+        else if !line.is_empty() && (o.verbose || !(out.status is .Code { code: 0 })) {
+            std.sys.Stdio.eprintln(line)
+        }
+    }
+    if !(out.status is .Code { code: 0 }) || payload.is_empty() {
+        std.sys.Stdio.eprintln("Clot fast did not complete (${out.status})")
+        return 1
+    }
+    let counts = std.json.decode<FastCounts>(payload) catch {
+        std.json.Bad { .. } => fail std.sys.io(.Invalid, "invalid fast summary"),
+    }
+    if counts.files != total { std.sys.Stdio.eprintln("Incomplete file count"); return 1 }
+    if o.json { std.sys.Stdio.write_out("$payload\n")? }
+    else {
+        let unit = if total == 1 { "file" } else { "files" }
+        std.sys.Stdio.eprintln("Clot  ·  ${out.elapsed_ms} ms  ·  $total $unit  ·  ${counts.passed} passed  ·  ${counts.failed} failed  ·  ${counts.skipped} skipped")
+    }
+    if counts.failed > 0 { return 1 }
+    if counts.passed == 0 && counts.skipped == 0 { std.sys.Stdio.eprintln("No matching tests"); return 2 }
+    0
+}

@@ -1,41 +1,63 @@
 # Clot
 
-**Run Node tests in parallel, keep workers warm between edits, and see where the time goes.**
+**Write a test, run one command, get an answer.** Clot is a small JavaScript and TypeScript test runner built with [Blood](https://github.com/anomalyco/blood) and Node. It also runs existing [`node:test` suites](#existing-nodetest-suites) with no changes to their imports.
 
-Clot is a native test runner written in [Blood](https://github.com/anomalyco/blood) for projects that use [`node:test`](https://nodejs.org/api/test.html). Keep your existing tests and assertions. Clot discovers files, schedules them across a bounded set of workers, and can turn a run into an offline timeline and CPU flame graph.
+```js
+// math.test.mjs
+import { test, expect } from 'clot';
 
-[Quick start](#try-it) · [Benchmarks](BENCHMARKS.md) · [Runner guide](docs/runner.md) · [Profiler](#inspect-a-run)
+test('addition', () => {
+  expect(1 + 2).toBe(3);
+});
+```
 
-## Performance
-
-We ran **8,073 tests in 433 files** from eight public projects on the same machine. In six-slot CLI runs the updated shared engine cut median time by **16.9% on fast-json-stringify** and **9.5% on Commander.js**. Nano ID took **3.8% longer**. The sum of the eight project medians fell from 7.82 s to 7.48 s.
-
-![Before and after CLI times for eight public suites. The largest reduction was 268 ms on fast-json-stringify.](docs/revisions.svg)
-
-Each project used the same files and settings on both revisions. Three projects used previously reviewed splits, and GraphQL.js required an experimental TypeScript discovery patch. The Node column uses process isolation. Clot's shared engine trades some isolation for reuse. The default engine still runs each file in a fresh process.
-
-### How fast is the edit loop?
-
-Across 64 test file edits in Fastify, Marked, Nano ID and Pino, the median went from **9.8 ms to 9.95 ms**. Both builds finished 54 edits in under 50 ms. The slowest edit reran Marked's CLI file in 1.21 s.
-
-On a synthetic catalog with 72 ESM tests, Clot ran the full suite in **55.7 ms** from the command line. Vitest took **195.6 ms** and Node took **68.5 ms**. A shared module edit reran all 72 tests, and a test file edit reran 12.
-
-![Catalog fixture with identical assertions. Vitest divided by Clot median time was 3.51× for CLI, 8.71× for a dependency edit and 10.55× for a test edit.](docs/vitest.svg)
-
-Watch timings include file detection and debounce. This plain JavaScript fixture doesn't cover Vite transforms, plugins, mocks or browser features. See [benchmark details](BENCHMARKS.md) for the [watch results](docs/feedback.svg), [worker configurations](docs/controls.svg), raw trials and reproduction steps.
+```sh
+clot fast
+```
 
 ## Try it
 
-Tested on Linux x86-64 with **Blood 0.0.25** and **Node 26.15.1**. Put both on your `PATH`, then run these commands from the repository root. There are no npm dependencies to install for Clot. Replace `../app` with your project path.
+Tested on Linux x86-64 with Blood 0.0.25 and Node 26.15.1. From this checkout, build once and keep the binary beside `native/`.
 
 ```sh
 blood build --release clot.main -o ./clot
-./clot list
-./clot cli.test
-./clot --root ../app
+export PATH="$PWD:$PATH"
+clot fast --root examples/fast
 ```
 
-## Run your own tests
+Run `npm ci --ignore-scripts` in the Clot checkout for TypeScript, development and benchmarks. Plain JavaScript needs no npm install. Clot supplies the `clot` import at runtime. For editor types, install the checkout as a local development dependency in your project with `npm install --save-dev /path/to/clot`.
+
+## How fast?
+
+For 288 small assertions across 24 files, median time from command launch to exit was **24.55 ms** for Clot, **31.98 ms** for uvu and **209.13 ms** for single-threaded Vitest. With six files doing more CPU work, Clot's isolated workers finished in **47.54 ms** against **60.83 ms** in one shared environment.
+
+![CLI medians across one file, 24 small files and six CPU-heavy files](docs/fast.svg)
+
+These are synthetic workloads on one workstation. Vitest provides a much broader feature set. See the [test setup](BENCHMARKS.md#fast-mode), [raw trials](bench/results/fast.json) and [benchmark script](bench/fast.cjs).
+
+## Choose how files run
+
+- **`clot fast`** loads and runs each file in order in one Node process. Use this for small tests that can share modules, globals and environment variables.
+- **`clot fast --isolate -j 6`** creates a new Node worker with its own V8 isolate for each file, with at most six active at once. Use this for independent CPU work or conflicting module state. Workers still share the OS process, filesystem and external services. Run trusted code only.
+- **`clot fast --fresh config`** puts files whose paths contain `config` in their own workers after the shared files finish. Use `--exclusive` for files that need to run alone at the end.
+
+```sh
+clot fast --list
+clot fast parser -t 'unicode'
+clot fast --include 'packages/**/*.spec.ts' --json
+```
+
+Fast mode discovers `*.test.*` and `*.spec.*` files ending in `.js`, `.mjs`, `.cjs`, `.ts`, `.mts` or `.cts`. It honors the [path rules](#discovery) in `clot.json`. Oxc transforms local TypeScript on demand. Use ESM syntax in `.ts` and `.mts`, CommonJS in `.cts` and explicit extensions in local imports. Run your type checker separately.
+
+Register cases with `test(name, fn)` or `test.skip(name)`. Return a promise for asynchronous work. Use `expect(value).toBe(...)`, `.toEqual(...)`, `.toThrow(...)` and `.not`, or bring `node:assert/strict`. A file registering zero tests fails. Fast mode has no test context, hooks, mocks or watch daemon. Keep other test APIs in a separate selection.
+
+`--timeout-ms` limits the entire fast run (120 seconds by default). `--verbose` shows captured output. `--json` includes file names, case names, outcomes and errors. A successful run exits 0, a failed test or incomplete run exits 1, and an empty selection or runner timeout exits 2.
+
+## Existing node:test suites
+
+Use `clot` without the `fast` subcommand for Node's built-in test API. This path still supports fresh processes, persistent workers, watch mode and the [offline profiler](#inspect-a-run).
+
+### Run an existing project
 
 Set `--root` to a project with its dependencies installed. It defaults to the current directory. Keep the `native/` folder next to the executable for worker and profiling support.
 
@@ -126,6 +148,9 @@ See the [runner guide](docs/runner.md) for watch behavior, worker limits and pro
 ## Development
 
 ```sh
+npm ci --ignore-scripts
+npm run format:check
+npm run lint
 blood check
 blood lint
 blood test
@@ -133,8 +158,9 @@ blood build --release clot.main -o ./clot
 ./native/build.sh
 node --test test/*.test.cjs
 node bench/run.cjs
+node bench/fast.cjs
 ```
 
-The integration tests use temporary projects and exercise all four engines. The benchmark checks test names and counts on every round.
+The integration tests use temporary projects and exercise fast mode and all four node:test engines. The [benchmarks](BENCHMARKS.md) cover the fast API, watch performance and eight public node:test projects.
 
 [MIT license](LICENSE)

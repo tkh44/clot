@@ -6,7 +6,7 @@ const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { createInterface } = require('node:readline');
-const { NODE_TEST_CONTEXT, ...env } = process.env;
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
 const bin = join(__dirname, '..', 'clot');
 const cli = ['--engine', 'shared', '--json', '-j', '1'];
 

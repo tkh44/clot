@@ -79,10 +79,19 @@ priv fn rules_for(o: Options) -> Rules needs { std.sys.Fs } fails { std.sys.IoEr
     move rules
 }
 
-priv fn selected_file(rules: Rules, path: str) -> bool {
-    if !javascript(path) { return false }
+priv fn typescript(path: str) -> bool {
+    path.ends_with(".ts") || path.ends_with(".mts") || path.ends_with(".cts")
+}
+
+priv fn selected_file(rules: Rules, path: str, fast_mode: bool) -> bool {
+    let ts = fast_mode && typescript(path)
+    if !javascript(path) && !ts { return false }
     if (rules.exclude.any { pat => glob_matches(pat, path) }) { return false }
-    if rules.include.is_empty() { return test_file(path) }
+    if rules.include.is_empty() {
+        if !ts { return test_file(path) }
+        return path.ends_with(".test.ts") || path.ends_with(".test.mts") || path.ends_with(".test.cts") ||
+            path.ends_with(".spec.ts") || path.ends_with(".spec.mts") || path.ends_with(".spec.cts")
+    }
     rules.include.any { pat => glob_matches(pat, path) }
 }
 
@@ -111,8 +120,7 @@ priv fn sources(o: Options) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoE
             if entry.kind is .Dir && !ignored.contains(entry.name) && std.path.join(o.root, path) != o.profile {
                 dirs.push(path.clone())
             }
-            if entry.kind is .File && (javascript(path) || path.ends_with(".json") ||
-                path.ends_with(".ts") || path.ends_with(".mts") || path.ends_with(".cts")) {
+            if entry.kind is .File && (javascript(path) || path.ends_with(".json") || typescript(path)) {
                 paths.push(path.clone())
             }
         }

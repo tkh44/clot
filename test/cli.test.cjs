@@ -5,7 +5,7 @@ const { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } = require('
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 // Run the CLI as it would run in a terminal, without the parent runner’s binary IPC reporter.
-const { NODE_TEST_CONTEXT, ...env } = process.env;
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
 const bin = join(__dirname, '..', 'clot');
 const pass = "require('node:test')('first case', () => {});\n";
 const fail = "require('node:test')('broken', () => { throw Error('sentinel') });\n";
@@ -166,7 +166,9 @@ test('watch discovers new files and reloads rules', { timeout: 10000 }, async (t
 test('forked helpers run as ordinary scripts without inherited test flags', (t) => {
   const { write, run } = fixture(t);
   write('helper.cjs', "process.stdout.write('plain output')");
-  write('fork.test.cjs', `
+  write(
+    'fork.test.cjs',
+    `
     const { test } = require('node:test');
     const { fork } = require('node:child_process');
     const { once } = require('node:events');
@@ -180,7 +182,8 @@ test('forked helpers run as ordinary scripts without inherited test flags', (t) 
       assert.equal(output, 'plain output');
     });
     test('filtered', () => assert.fail());
-  `);
+  `
+  );
   const result = run('fork.test', '-t', '^forks$', '--json');
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal(JSON.parse(result.stdout).tests, 1);
