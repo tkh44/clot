@@ -1,8 +1,16 @@
 # Clot
 
-Clot is a small JavaScript and TypeScript test runner. [Blood](https://github.com/anomalyco/blood) discovers files and plans the run. Node executes the tests. Start with one shared environment, reuse a few workers for parallel work, or isolate just the tests that need a clean start.
+**A fast JavaScript and TypeScript test runner built in [Blood](https://github.com/anomalyco/blood).**
 
-Already using `node:test`? [Run your existing suite](#run-an-existing-node-suite) without changing imports.
+**288 tests in 24 ms** from launch to exit. With file isolation off, Clot ran our 24-file JavaScript benchmark in **26% less time than uvu** and **89% less time than single-threaded Vitest**.
+
+[![Median run times for 288 small JavaScript tests across 24 files. Shared runs took 24.03 ms with Clot, 32.36 ms with uvu and 209.77 ms with Vitest. Isolated runs took 62.29 ms with Clot, 154.32 ms with Node and 337.56 ms with Vitest.](docs/speed.svg)](BENCHMARKS.md#fast-mode)
+
+*Synthetic tests on one Linux workstation.* [Benchmark setup and results](BENCHMARKS.md#fast-mode) · [Raw timings](bench/results/fast.json)
+
+Blood finds the files and plans the run. Node loads your tests in one shared environment by default. For CPU-heavy suites, reuse a pool of workers. When a test needs a clean start, [isolate just that test or group](#isolate-a-test-or-a-group).
+
+[Get started](#run-your-first-test) · [Run an existing `node:test` suite](#run-an-existing-node-suite) · [Explore the API](docs/fast.md)
 
 ## Run your first test
 
@@ -68,14 +76,6 @@ Workers share the filesystem and external services. Run trusted code only.
 ![Median time for 24 assertions under different test and file isolation settings](docs/startup.svg)
 
 On 24 small tests in one file, isolating one case added **11 ms**. Four groups of six took **58 ms** against **242 ms** for 24 individual isolates. For heavier work, six reusable workers filtered and sorted a catalog across 24 files in **62 ms**, down from **125 ms** in one shared environment. See the [worker and V8 snapshot experiments](BENCHMARKS.md#worker-startup).
-
-## How fast?
-
-For 288 small assertions across 24 files, median time from launch to exit was **24.03 ms** for Clot, **32.36 ms** for uvu and **209.77 ms** for single-threaded Vitest.
-
-![Median CLI times on one file, 24 small files and six CPU-heavy files](docs/fast.svg)
-
-These are synthetic workloads on one workstation. The runners differ in isolation, reporting and features. See the [comparison method](BENCHMARKS.md#fast-mode) and [raw trials](bench/results/fast.json).
 
 ## Run an existing Node suite
 

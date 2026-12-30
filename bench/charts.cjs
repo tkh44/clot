@@ -206,6 +206,54 @@ targets();
 
 require('./trends.cjs')({ chart, label, box, median, ms, rule, muted, ink, mint, coral, lilac });
 
+function speedComparison() {
+  const { workloads, rounds } = require('./results/fast.json');
+  const { files, total, samples } = workloads.tiny;
+  const panels = [
+    [
+      'Shared environment',
+      [
+        ['fast', 'Clot'],
+        ['uvu', 'uvu'],
+        ['vitestSingle', 'Vitest · 1 thread'],
+      ],
+    ],
+    [
+      'Isolated files · 6 slots',
+      [
+        ['isolated', 'Clot · workers'],
+        ['node', 'Node · processes'],
+        ['vitest', 'Vitest · threads'],
+      ],
+    ],
+  ];
+  const max = Math.max(...Object.values(samples).map(median));
+  const parts = [box(500, 134, 1, 266, rule)];
+  for (const [i, [title, rows]] of panels.entries()) {
+    const x = 32 + 502 * i;
+    parts.push(label(x, 158, title, 22, ink, 'start', 600));
+    for (const [j, [id, name]] of rows.entries()) {
+      const y = 211 + 72 * j;
+      const value = median(samples[id]);
+      const color = j === 0 ? mint : ink;
+      parts.push(
+        label(x, y, name, 21, color, 'start', j === 0 ? 700 : 400),
+        label(x + 432, y, value.toFixed(2) + ' ms', 22, color, 'end', 600),
+        box(x, y + 14, 432, 11, rule, 4),
+        box(x, y + 14, (432 * value) / max, 11, j === 0 ? mint : muted, 4)
+      );
+    }
+  }
+  chart(
+    'speed.svg',
+    `${total} tests across ${files} files`,
+    424,
+    `Median of ${rounds} runs from launch to exit · Same assertions and scale in both panels · Lower is faster`,
+    parts
+  );
+}
+speedComparison();
+
 function fastComparison() {
   const { workloads, rounds } = require('./results/fast.json');
   const series = [

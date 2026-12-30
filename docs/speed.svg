@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="424" viewBox="0 0 1000 424" role="img" aria-labelledby="title desc">
+<title id="title">288 tests across 24 files</title><desc id="desc">Median of 12 runs from launch to exit · Same assertions and scale in both panels · Lower is faster</desc>
+<rect x="0" y="0" width="1000.00" height="424" rx="16" fill="#12161c"/>
+<g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">288 tests across 24 files</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Median of 12 runs from launch to exit · Same assertions and scale in both panels · Lower is faster</text>
+<rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="500" y="134" width="1.00" height="266" rx="0" fill="#323a45"/>
+<text x="32" y="158" font-size="22" fill="#f2f4f8" text-anchor="start" font-weight="600">Shared environment</text>
+<text x="32" y="211" font-size="21" fill="#65ddbc" text-anchor="start" font-weight="700">Clot</text>
+<text x="464" y="211" font-size="22" fill="#65ddbc" text-anchor="end" font-weight="600">24.03 ms</text>
+<rect x="32" y="225" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="32" y="225" width="30.75" height="11" rx="4" fill="#65ddbc"/>
+<text x="32" y="283" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="400">uvu</text>
+<text x="464" y="283" font-size="22" fill="#f2f4f8" text-anchor="end" font-weight="600">32.36 ms</text>
+<rect x="32" y="297" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="32" y="297" width="41.41" height="11" rx="4" fill="#a6afbf"/>
+<text x="32" y="355" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="400">Vitest · 1 thread</text>
+<text x="464" y="355" font-size="22" fill="#f2f4f8" text-anchor="end" font-weight="600">209.77 ms</text>
+<rect x="32" y="369" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="32" y="369" width="268.46" height="11" rx="4" fill="#a6afbf"/>
+<text x="534" y="158" font-size="22" fill="#f2f4f8" text-anchor="start" font-weight="600">Isolated files · 6 slots</text>
+<text x="534" y="211" font-size="21" fill="#65ddbc" text-anchor="start" font-weight="700">Clot · workers</text>
+<text x="966" y="211" font-size="22" fill="#65ddbc" text-anchor="end" font-weight="600">62.29 ms</text>
+<rect x="534" y="225" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="534" y="225" width="79.72" height="11" rx="4" fill="#65ddbc"/>
+<text x="534" y="283" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="400">Node · processes</text>
+<text x="966" y="283" font-size="22" fill="#f2f4f8" text-anchor="end" font-weight="600">154.32 ms</text>
+<rect x="534" y="297" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="534" y="297" width="197.49" height="11" rx="4" fill="#a6afbf"/>
+<text x="534" y="355" font-size="21" fill="#f2f4f8" text-anchor="start" font-weight="400">Vitest · threads</text>
+<text x="966" y="355" font-size="22" fill="#f2f4f8" text-anchor="end" font-weight="600">337.56 ms</text>
+<rect x="534" y="369" width="432.00" height="11" rx="4" fill="#323a45"/>
+<rect x="534" y="369" width="432.00" height="11" rx="4" fill="#a6afbf"/>
+</g>
+</svg>
