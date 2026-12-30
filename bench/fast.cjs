@@ -12,47 +12,80 @@ const modules = join(root, 'node_modules');
 const env = { ...process.env, PATH: dirname(node) + delimiter + process.env.PATH, NO_COLOR: '1' };
 delete env.NODE_TEST_CONTEXT;
 delete env.FORCE_COLOR;
-const vitest = [
-  node,
-  join(modules, 'vitest/vitest.mjs'),
-  'run',
-  '--pool=threads',
-  '--reporter=dot',
-];
-const rounds = Number(process.env.ROUNDS ?? 12);
+const vitest = [node, join(modules, 'vitest/vitest.mjs'), 'run'];
+const threads = [...vitest, '--pool=threads', '--reporter=dot'];
+const extended = process.argv.includes('--extended');
+const extra = join(__dirname, 'runners/node_modules');
+const commands = {
+  fast: [bin, 'fast'],
+  uvu: [node, join(modules, 'uvu/bin.js'), '.', '[.]test[.]mjs$', '--no-color'],
+  vitest: [...threads, '--maxWorkers=6'],
+  isolated: [bin, 'fast', '--isolate', '-j', '6'],
+  node: [node, '--test', '--test-concurrency=6', '--test-reporter=tap'],
+  vitestSingle: [...threads, '--maxWorkers=1', '--no-isolate'],
+  nodeDefault: [node, '--test'],
+  nodeShared: [node, '--test', '--test-isolation=none'],
+  vitestDefault: vitest,
+  pool: [bin, 'fast', '--pool', '-j', '6'],
+};
+if (extended) {
+  commands.bun = [join(extra, '@oven/bun-linux-x64/bin/bun'), 'test'];
+  commands.mocha = [node, join(extra, 'mocha/bin/mocha.js'), '*.test.mjs'];
+  commands.jest = [
+    node,
+    '--experimental-vm-modules',
+    join(extra, 'jest/bin/jest.js'),
+    '--config={"transform":{}}',
+  ];
+}
+const rounds = Number(process.env.ROUNDS ?? Object.keys(commands).length);
 assert(Number.isInteger(rounds) && rounds > 0);
+const clotRunner = {
+  registration: "import {test} from 'clot';",
+  pattern: /(\d+) passed  ·  0 failed  ·  0 skipped/,
+};
+const nodeRunner = {
+  registration: "import {test} from 'node:test';",
+  pattern: /[ℹ#] (?:pass|passed) (\d+)/,
+};
+const vitestRunner = {
+  registration: "import {test} from 'vitest';",
+  pattern: /Tests\s+(\d+) passed/,
+};
+const adapters = {
+  fast: clotRunner,
+  isolated: clotRunner,
+  pool: clotRunner,
+  node: nodeRunner,
+  nodeDefault: nodeRunner,
+  nodeShared: nodeRunner,
+  vitest: vitestRunner,
+  vitestDefault: vitestRunner,
+  vitestSingle: vitestRunner,
+  uvu: { registration: "import {test} from 'uvu';", pattern: /Passed:\s+(\d+)/ },
+  mocha: { registration: 'const test = it;', pattern: /(\d+) passing/ },
+  jest: { registration: '', pattern: /Tests:\s+(\d+) passed/ },
+  bun: { registration: "import {test} from 'bun:test';", pattern: /(\d+) pass\b/ },
+};
 const catalog = readFileSync(join(__dirname, 'catalog.cjs'), 'utf8').replace(
   'module.exports = { top };',
   'export { top };'
 );
-const commands = {
-  fast: [bin, 'fast'],
-  uvu: [node, join(modules, 'uvu/bin.js'), '.', '[.]test[.]mjs$', '--no-color'],
-  vitest: [...vitest, '--maxWorkers=6'],
-  isolated: [bin, 'fast', '--isolate', '-j', '6'],
-  node: [node, '--test', '--test-concurrency=6', '--test-reporter=tap'],
-  vitestSingle: [...vitest, '--maxWorkers=1', '--no-isolate'],
-};
 const workloads = { single: 1, tiny: 24, catalog: 6 };
 const results = {
   node: process.version,
+  cpus: require('node:os').availableParallelism(),
+  ...(extended && { runners: require('./runners/package.json').dependencies }),
   uvu: require(join(modules, 'uvu/package.json')).version,
   vitest: require(join(modules, 'vitest/package.json')).version,
   rounds,
   workloads: {},
 };
 function prepare(cwd, runner, workload, files, witness) {
-  const api = runner.startsWith('vitest')
-    ? 'vitest'
-    : runner === 'node'
-      ? 'node:test'
-      : runner === 'uvu'
-        ? 'uvu'
-        : 'clot';
   const query = workload === 'catalog';
   for (let i = 0; i < files; i++) {
     const source = `
-import {test} from '${api}';
+${adapters[runner].registration}
 import assert from 'node:assert/strict';
 ${witness ? "import {appendFileSync} from 'node:fs';" : ''}
 ${query ? "import {top} from './catalog.mjs';" : ''}
@@ -72,7 +105,7 @@ for(let n=0;n<12;n++){
   ${witness ? "appendFileSync('cases.txt',name+'\\n');" : ''}
  });
 }
-${api === 'uvu' ? 'test.run();' : ''}
+${runner === 'uvu' ? 'test.run();' : ''}
 `;
     writeFileSync(join(cwd, 'part-' + i + '.test.mjs'), source);
   }
@@ -90,14 +123,7 @@ function trial(cwd, runner, total) {
   const ms = performance.now() - start;
   const output = r.stdout + r.stderr;
   assert.equal(r.status, 0, runner + ' ' + (r.error ?? '') + output.slice(-1600));
-  const pattern =
-    runner === 'uvu'
-      ? /Passed:\s+(\d+)/
-      : runner.startsWith('vitest')
-        ? /Tests\s+(\d+) passed/
-        : runner === 'node'
-          ? /# pass (\d+)/
-          : /(\d+) passed  ·  0 failed  ·  0 skipped/;
+  const { pattern } = adapters[runner];
   assert.equal(Number(output.match(pattern)?.[1]), total, runner + ' ' + output.slice(-650));
   return Math.round(ms * 100) / 100;
 }

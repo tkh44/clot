@@ -2,11 +2,11 @@
 
 A fast JavaScript and TypeScript test runner built in [Blood](https://github.com/anomalyco/blood).
 
-Clot starts Node once and shares loaded modules across files. On our benchmark, it ran **288 tests in 24 ms**, including startup, discovery and reporting.
+Clot ran **288 tests in 23 ms**. The same tests took **93 ms** with plain `node --test` and **41 ms** with Node's file isolation turned off.
 
-![Clot 24 ms, uvu 32 ms, Vitest 210 ms](docs/speed.svg)
+![Median times in milliseconds for 288 tests. Bun 6, Clot 23, uvu 31, Node shared 41, Mocha 65, node --test 93, Vitest 246, Jest 364.](docs/speed.svg)
 
-Median of 12 runs on Node 26.15.1. All three ran the same small JavaScript assertions with file isolation off. Vitest used one thread. [Benchmark code and results](BENCHMARKS.md#fast-mode)
+Median of 13 runs from launch to exit on a Ryzen 9 9950X3D. These small JavaScript tests share one environment in Clot. Node isolates files by default. Bun uses its own runtime. [All three workloads and runner settings](BENCHMARKS.md#fast-mode)
 
 ## Try it
 

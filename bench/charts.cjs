@@ -215,31 +215,40 @@ require('./trends.cjs')({ chart, label, box, median, ms, rule, muted, ink, mint,
 function speedComparison() {
   const { workloads, rounds } = require('./results/fast.json');
   const { files, total, samples } = workloads.tiny;
-  const rows = [
-    ['Clot', median(samples.fast), mint],
-    ['uvu', median(samples.uvu), ink],
-    ['Vitest', median(samples.vitestSingle), ink],
+  const runners = [
+    ['bun', 'Bun'],
+    ['fast', 'Clot'],
+    ['uvu', 'uvu'],
+    ['nodeShared', 'Node shared'],
+    ['mocha', 'Mocha'],
+    ['nodeDefault', 'node --test'],
+    ['vitestDefault', 'Vitest'],
+    ['jest', 'Jest'],
   ];
-  const max = Math.max(...rows.map(([, time]) => time));
+  const rows = runners
+    .map(([key, name]) => ({ key, name, time: median(samples[key]) }))
+    .sort((a, b) => a.time - b.time);
+  const max = rows.at(-1).time;
   const title = `${total} tests in ${files} files`;
   const parts = [
     label(40, 70, title, 45, ink, 'start', 700),
     label(960, 68, 'Lower is faster', 35, muted, 'end'),
     box(40, 104, 920, 2, rule),
   ];
-  for (const [i, [name, time, color]] of rows.entries()) {
-    const y = 187 + i * 98;
+  for (const [i, { key, name, time }] of rows.entries()) {
+    const y = 176 + i * 78;
+    const color = key === 'fast' ? mint : key === 'nodeDefault' ? lilac : ink;
     parts.push(
-      label(40, y, name, 46, color, 'start', 700),
-      box(226, y - 33, (510 * time) / max, 34, i === 0 ? mint : muted, 5),
-      label(960, y, Math.round(time) + ' ms', 46, color, 'end', 700)
+      label(40, y, name, 40, color, 'start', 700),
+      box(340, y - 31, (420 * time) / max, 31, color === ink ? muted : color, 3),
+      label(960, y, Math.round(time) + ' ms', 43, color, 'end', 700)
     );
   }
   writeChart(
     'speed.svg',
     title,
-    434,
-    `Median of ${rounds} CLI runs with file isolation off. Vitest used one thread.`,
+    152 + rows.length * 78,
+    `Median of ${rounds} CLI runs. Node shared disables file isolation. The node --test row uses Node defaults.`,
     parts
   );
 }
@@ -248,12 +257,19 @@ speedComparison();
 function fastComparison() {
   const { workloads, rounds } = require('./results/fast.json');
   const series = [
-    ['fast', 'Clot fast', mint],
-    ['uvu', 'uvu', lilac],
-    ['vitestSingle', 'Vitest · 1 thread', muted],
+    ['bun', 'Bun', ink],
+    ['fast', 'Clot', mint],
+    ['uvu', 'uvu', ink],
+    ['mocha', 'Mocha', ink],
+    ['nodeDefault', 'node --test', lilac],
+    ['vitestDefault', 'Vitest', ink],
+    ['jest', 'Jest', ink],
+    ['nodeShared', 'Node · shared', lilac],
+    ['vitestSingle', 'Vitest · shared', ink],
+    ['pool', 'Clot · pool', mint],
     ['isolated', 'Clot · isolated', mint],
-    ['node', 'Node · processes', ink],
-    ['vitest', 'Vitest · 6 threads', muted],
+    ['node', 'Node · 6 processes', lilac],
+    ['vitest', 'Vitest · 6 threads', ink],
   ];
   const columns = [
     ['single', 'One file'],
@@ -278,7 +294,7 @@ function fastComparison() {
       )
     );
     for (const [j, [runner, name, color]] of series.entries()) {
-      const y = 215 + j * 55 + (j >= 3 ? 17 : 0);
+      const y = 215 + j * 49 + (j >= 7 ? 20 : 0);
       if (!i) parts.push(label(32, y, name, 19, color, 'start', 600));
       const value = median(w.samples[runner]);
       parts.push(
@@ -287,11 +303,11 @@ function fastComparison() {
       );
     }
   }
-  parts.push(box(32, 352, 936, 1, rule));
+  parts.push(box(32, 535, 936, 1, rule));
   chart(
     'fast.svg',
     'Time from launch to exit',
-    550,
+    863,
     `Median of ${rounds} fresh runs · Same assertions · Common scale across all three workloads · Lower is faster`,
     parts
   );

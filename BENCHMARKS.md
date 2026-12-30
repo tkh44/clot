@@ -2,30 +2,54 @@
 
 ## Fast mode
 
-![Time from CLI launch to process exit for six runner configurations](docs/fast.svg)
+![Median CLI times for seven runners and six additional configurations](docs/fast.svg)
 
-On Linux x86-64, Ryzen 9 9950X3D, Node 26.15.1 and Blood 0.0.25, we rotated six configurations over 12 trials per workload. Each sample starts a new CLI process with output captured and ends when it exits. The files and installed dependencies are already on disk. Filesystem caches can be warm. The benchmark excludes fixture generation and report parsing.
+We ran 13 configurations on Linux x86-64 with a Ryzen 9 9950X3D and 32 logical CPUs available. Each number is the median of 13 fresh CLI invocations. The order rotated so each configuration ran first once per workload. Filesystem and tool caches could be warm.
+
+Before timing, each runner wrote every completed case name to disk. The harness verified the full list including duplicates, then removed that instrumentation. Each timed run had to exit successfully with the expected pass count. [Raw trials](bench/results/fast.json)
 
 | Runner | One file, 12 tests | 24 files, 288 tests | Six files, 72 queries |
 | --- | ---: | ---: | ---: |
-| Clot fast | 17.13 ms | 24.03 ms | 58.42 ms |
-| uvu 0.5.6 | 21.99 ms | 32.36 ms | 65.09 ms |
-| Vitest 5.1.2, one thread, isolation off | 175.28 ms | 209.77 ms | 224.12 ms |
-| Clot fast, isolated | 26.53 ms | 62.29 ms | 45.93 ms |
-| Node, process isolation | 52.94 ms | 154.32 ms | 72.01 ms |
-| Vitest 5.1.2, threads, isolation on | 175.95 ms | 337.56 ms | 199.91 ms |
+| Bun 1.5.0 | 4.02 ms | 5.76 ms | 26.64 ms |
+| Clot fast | 16.96 ms | 22.88 ms | 57.55 ms |
+| uvu 0.5.6 | 21.59 ms | 31.42 ms | 64.01 ms |
+| Mocha 12.0.3 | 54.36 ms | 65.13 ms | 98.91 ms |
+| Node 26.15.1 · `node --test` | 49.97 ms | 93.45 ms | 69.11 ms |
+| Vitest 5.1.2 | 179.15 ms | 245.99 ms | 200.50 ms |
+| Jest 30.5.2 | 230.29 ms | 363.88 ms | 361.22 ms |
+| Node · shared | 27.55 ms | 41.43 ms | 67.65 ms |
+| Vitest · shared | 166.89 ms | 198.49 ms | 219.73 ms |
+| Clot · pool, 6 slots | 25.63 ms | 31.67 ms | 44.91 ms |
+| Clot · isolated, 6 slots | 25.94 ms | 60.04 ms | 44.65 ms |
+| Node · 6 processes | 51.62 ms | 147.26 ms | 70.14 ms |
+| Vitest · 6 threads | 168.34 ms | 323.84 ms | 195.33 ms |
 
-The [harness](bench/fast.cjs) writes matched ESM cases with each runner's registration API and identical Node strict assertions. The first two selections use integer arithmetic. In the last selection each case filters and sorts a 24,000-row catalog and checks the top ten. One-process runs can reuse the catalog. Isolated files pay to initialize it again and can compute in parallel. The last three configurations allow up to six jobs.
+### What the commands measure
 
-A separate untimed run records every completed case name and compares the multiset with the expected selection. Every timed command must exit successfully with the expected pass count. Clot prints a summary, Node emits TAP, Vitest uses its dot reporter and uvu uses its normal CLI output with color disabled. Report detail, transforms and isolation differ. This exercise measures CLI feedback on these fixtures. It does not cover watch latency, mocks, bundling, browser tests or general application speed.
+The [benchmark](bench/fast.cjs) starts each CLI from a fixture directory and stops the timer when it exits. Times include discovery, startup, imports, tests and captured output. Fixture generation and report parsing happen outside the timer. Package executables run directly, avoiding package manager startup.
+
+Each workload uses matched ESM files with the runner's registration API and the same Node strict assertions. The first two workloads check integer arithmetic. Each catalog test filters and sorts 24,000 rows and checks the top ten. Workers that share a module cache can reuse the catalog. Each isolated file initializes it again.
+
+- **Node** runs as plain `node --test` with its default concurrency and reporter. The shared run adds `--test-isolation=none`. The six-process run uses `--test-concurrency=6 --test-reporter=tap`.
+- **Clot** runs as `clot fast`. The pool reuses up to six workers. The isolated run gives each file a fresh worker with up to six active at once.
+- **Vitest** runs as `vitest run`. The two additional runs use the threads pool and dot reporter, with either one worker and isolation off or up to six workers and isolation on.
+- **Jest** runs native ESM via Node's `--experimental-vm-modules` with transforms disabled. **Mocha** receives the file glob `*.test.mjs`. **uvu** receives the fixture directory and a filename pattern.
+- **Bun** runs `bun test` using its own runtime. The other runners execute tests on Node.
+
+The CLI comparisons include differences in reporting, scheduling, isolation and runtime. For example, comparing Clot with Node's shared mode gives a closer view of running small tests in a single environment. The [public suite measurements](#full-suite-runs) cover longer runs on existing Node projects.
+
+### Reproduce the comparison
+
+The full run uses Linux x86-64, Node 26.15.1 and Blood 0.0.25. The extra runners have a separate lockfile under `bench/runners`.
 
 ```sh
 npm ci --ignore-scripts
+npm ci --prefix bench/runners --ignore-scripts
 blood build --release clot.main -o ./clot
-node bench/fast.cjs > fast-local.json
+node bench/fast.cjs --extended > fast-local.json
 ```
 
-[Recorded samples](bench/results/fast.json) include every time in milliseconds. Use `ROUNDS=1` for a smoke test.
+Use `ROUNDS=1` for a smoke test. Running `node bench/fast.cjs` without `--extended` skips Jest, Mocha and Bun and needs only the root install.
 
 ## Worker startup
 

@@ -40,7 +40,8 @@ jobs:
           ./clot fast --root examples/isolation
           node --test test/*.test.cjs
           node bench/run.cjs
-          ROUNDS=1 node bench/fast.cjs
+          npm ci --prefix bench/runners --ignore-scripts
+          ROUNDS=1 node bench/fast.cjs --extended
           ROUNDS=1 node bench/startup.cjs
       - name: Verify README charts against recorded timings
         run: |

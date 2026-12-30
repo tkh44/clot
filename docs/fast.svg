@@ -1,58 +1,107 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" role="img" aria-labelledby="title desc">
-<title id="title">Time from launch to exit</title><desc id="desc">Median of 12 fresh runs · Same assertions · Common scale across all three workloads · Lower is faster</desc>
-<rect x="0" y="0" width="1000.00" height="550" rx="16" fill="#12161c"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="863" viewBox="0 0 1000 863" role="img" aria-labelledby="title desc">
+<title id="title">Time from launch to exit</title><desc id="desc">Median of 13 fresh runs · Same assertions · Common scale across all three workloads · Lower is faster</desc>
+<rect x="0" y="0" width="1000.00" height="863" rx="16" fill="#12161c"/>
 <g font-family="Arial, Helvetica, sans-serif" style="font-variant-numeric:tabular-nums">
 <text x="32" y="53" font-size="25" fill="#f2f4f8" text-anchor="start" font-weight="700">Time from launch to exit</text>
-<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Median of 12 fresh runs · Same assertions · Common scale across all three workloads · Lower is faster</text>
+<text x="32" y="84" font-size="17" fill="#a6afbf" text-anchor="start" font-weight="400">Median of 13 fresh runs · Same assertions · Common scale across all three workloads · Lower is faster</text>
 <rect x="32" y="108" width="936.00" height="1" rx="0" fill="#323a45"/>
 <text x="252" y="145" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">One file</text>
 <text x="252" y="171" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">1 file · 12 tests</text>
-<text x="32" y="215" font-size="19" fill="#65ddbc" text-anchor="start" font-weight="600">Clot fast</text>
-<rect x="252" y="203" width="6.60" height="12" rx="3" fill="#65ddbc"/>
-<text x="474" y="215" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">17.1 ms</text>
-<text x="32" y="270" font-size="19" fill="#a6b6ff" text-anchor="start" font-weight="600">uvu</text>
-<rect x="252" y="258" width="8.47" height="12" rx="3" fill="#a6b6ff"/>
-<text x="474" y="270" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">22 ms</text>
-<text x="32" y="325" font-size="19" fill="#a6afbf" text-anchor="start" font-weight="600">Vitest · 1 thread</text>
-<rect x="252" y="313" width="67.50" height="12" rx="3" fill="#a6afbf"/>
-<text x="474" y="325" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">175.3 ms</text>
-<text x="32" y="397" font-size="19" fill="#65ddbc" text-anchor="start" font-weight="600">Clot · isolated</text>
-<rect x="252" y="385" width="10.22" height="12" rx="3" fill="#65ddbc"/>
-<text x="474" y="397" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">26.5 ms</text>
-<text x="32" y="452" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Node · processes</text>
-<rect x="252" y="440" width="20.39" height="12" rx="3" fill="#f2f4f8"/>
-<text x="474" y="452" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">52.9 ms</text>
-<text x="32" y="507" font-size="19" fill="#a6afbf" text-anchor="start" font-weight="600">Vitest · 6 threads</text>
-<rect x="252" y="495" width="67.76" height="12" rx="3" fill="#a6afbf"/>
-<text x="474" y="507" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">176 ms</text>
+<text x="32" y="215" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Bun</text>
+<rect x="252" y="203" width="1.44" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="215" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">4 ms</text>
+<text x="32" y="264" font-size="19" fill="#65ddbc" text-anchor="start" font-weight="600">Clot</text>
+<rect x="252" y="252" width="6.06" height="12" rx="3" fill="#65ddbc"/>
+<text x="474" y="264" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">17 ms</text>
+<text x="32" y="313" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">uvu</text>
+<rect x="252" y="301" width="7.71" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="313" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">21.6 ms</text>
+<text x="32" y="362" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Mocha</text>
+<rect x="252" y="350" width="19.42" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="362" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">54.4 ms</text>
+<text x="32" y="411" font-size="19" fill="#a6b6ff" text-anchor="start" font-weight="600">node --test</text>
+<rect x="252" y="399" width="17.85" height="12" rx="3" fill="#a6b6ff"/>
+<text x="474" y="411" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">50 ms</text>
+<text x="32" y="460" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Vitest</text>
+<rect x="252" y="448" width="64.00" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="460" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">179.2 ms</text>
+<text x="32" y="509" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Jest</text>
+<rect x="252" y="497" width="82.27" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="509" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">230.3 ms</text>
+<text x="32" y="578" font-size="19" fill="#a6b6ff" text-anchor="start" font-weight="600">Node · shared</text>
+<rect x="252" y="566" width="9.84" height="12" rx="3" fill="#a6b6ff"/>
+<text x="474" y="578" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">27.6 ms</text>
+<text x="32" y="627" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Vitest · shared</text>
+<rect x="252" y="615" width="59.62" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="627" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">166.9 ms</text>
+<text x="32" y="676" font-size="19" fill="#65ddbc" text-anchor="start" font-weight="600">Clot · pool</text>
+<rect x="252" y="664" width="9.16" height="12" rx="3" fill="#65ddbc"/>
+<text x="474" y="676" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">25.6 ms</text>
+<text x="32" y="725" font-size="19" fill="#65ddbc" text-anchor="start" font-weight="600">Clot · isolated</text>
+<rect x="252" y="713" width="9.27" height="12" rx="3" fill="#65ddbc"/>
+<text x="474" y="725" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">25.9 ms</text>
+<text x="32" y="774" font-size="19" fill="#a6b6ff" text-anchor="start" font-weight="600">Node · 6 processes</text>
+<rect x="252" y="762" width="18.44" height="12" rx="3" fill="#a6b6ff"/>
+<text x="474" y="774" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">51.6 ms</text>
+<text x="32" y="823" font-size="19" fill="#f2f4f8" text-anchor="start" font-weight="600">Vitest · 6 threads</text>
+<rect x="252" y="811" width="60.14" height="12" rx="3" fill="#f2f4f8"/>
+<text x="474" y="823" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">168.3 ms</text>
 <text x="496" y="145" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">Tiny assertions</text>
 <text x="496" y="171" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">24 files · 288 tests</text>
-<rect x="496" y="203" width="9.25" height="12" rx="3" fill="#65ddbc"/>
-<text x="718" y="215" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">24 ms</text>
-<rect x="496" y="258" width="12.46" height="12" rx="3" fill="#a6b6ff"/>
-<text x="718" y="270" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">32.4 ms</text>
-<rect x="496" y="313" width="80.79" height="12" rx="3" fill="#a6afbf"/>
-<text x="718" y="325" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">209.8 ms</text>
-<rect x="496" y="385" width="23.99" height="12" rx="3" fill="#65ddbc"/>
-<text x="718" y="397" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">62.3 ms</text>
-<rect x="496" y="440" width="59.43" height="12" rx="3" fill="#f2f4f8"/>
-<text x="718" y="452" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">154.3 ms</text>
-<rect x="496" y="495" width="130.00" height="12" rx="3" fill="#a6afbf"/>
-<text x="718" y="507" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">337.6 ms</text>
+<rect x="496" y="203" width="2.06" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="215" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">5.8 ms</text>
+<rect x="496" y="252" width="8.17" height="12" rx="3" fill="#65ddbc"/>
+<text x="718" y="264" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">22.9 ms</text>
+<rect x="496" y="301" width="11.23" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="313" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">31.4 ms</text>
+<rect x="496" y="350" width="23.27" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="362" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">65.1 ms</text>
+<rect x="496" y="399" width="33.39" height="12" rx="3" fill="#a6b6ff"/>
+<text x="718" y="411" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">93.5 ms</text>
+<rect x="496" y="448" width="87.88" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="460" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">246 ms</text>
+<rect x="496" y="497" width="130.00" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="509" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">363.9 ms</text>
+<rect x="496" y="566" width="14.80" height="12" rx="3" fill="#a6b6ff"/>
+<text x="718" y="578" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">41.4 ms</text>
+<rect x="496" y="615" width="70.91" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="627" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">198.5 ms</text>
+<rect x="496" y="664" width="11.31" height="12" rx="3" fill="#65ddbc"/>
+<text x="718" y="676" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">31.7 ms</text>
+<rect x="496" y="713" width="21.45" height="12" rx="3" fill="#65ddbc"/>
+<text x="718" y="725" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">60 ms</text>
+<rect x="496" y="762" width="52.61" height="12" rx="3" fill="#a6b6ff"/>
+<text x="718" y="774" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">147.3 ms</text>
+<rect x="496" y="811" width="115.70" height="12" rx="3" fill="#f2f4f8"/>
+<text x="718" y="823" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">323.8 ms</text>
 <text x="740" y="145" font-size="20" fill="#f2f4f8" text-anchor="start" font-weight="600">Filter and sort</text>
 <text x="740" y="171" font-size="16" fill="#a6afbf" text-anchor="start" font-weight="400">6 files · 72 tests</text>
-<rect x="740" y="203" width="22.50" height="12" rx="3" fill="#65ddbc"/>
-<text x="962" y="215" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">58.4 ms</text>
-<rect x="740" y="258" width="25.07" height="12" rx="3" fill="#a6b6ff"/>
-<text x="962" y="270" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">65.1 ms</text>
-<rect x="740" y="313" width="86.31" height="12" rx="3" fill="#a6afbf"/>
-<text x="962" y="325" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">224.1 ms</text>
-<rect x="740" y="385" width="17.69" height="12" rx="3" fill="#65ddbc"/>
-<text x="962" y="397" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">45.9 ms</text>
-<rect x="740" y="440" width="27.73" height="12" rx="3" fill="#f2f4f8"/>
-<text x="962" y="452" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">72 ms</text>
-<rect x="740" y="495" width="76.99" height="12" rx="3" fill="#a6afbf"/>
-<text x="962" y="507" font-size="18" fill="#a6afbf" text-anchor="end" font-weight="600">199.9 ms</text>
-<rect x="32" y="352" width="936.00" height="1" rx="0" fill="#323a45"/>
+<rect x="740" y="203" width="9.52" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="215" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">26.6 ms</text>
+<rect x="740" y="252" width="20.56" height="12" rx="3" fill="#65ddbc"/>
+<text x="962" y="264" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">57.6 ms</text>
+<rect x="740" y="301" width="22.87" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="313" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">64 ms</text>
+<rect x="740" y="350" width="35.34" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="362" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">98.9 ms</text>
+<rect x="740" y="399" width="24.69" height="12" rx="3" fill="#a6b6ff"/>
+<text x="962" y="411" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">69.1 ms</text>
+<rect x="740" y="448" width="71.63" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="460" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">200.5 ms</text>
+<rect x="740" y="497" width="129.05" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="509" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">361.2 ms</text>
+<rect x="740" y="566" width="24.17" height="12" rx="3" fill="#a6b6ff"/>
+<text x="962" y="578" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">67.7 ms</text>
+<rect x="740" y="615" width="78.50" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="627" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">219.7 ms</text>
+<rect x="740" y="664" width="16.04" height="12" rx="3" fill="#65ddbc"/>
+<text x="962" y="676" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">44.9 ms</text>
+<rect x="740" y="713" width="15.95" height="12" rx="3" fill="#65ddbc"/>
+<text x="962" y="725" font-size="18" fill="#65ddbc" text-anchor="end" font-weight="600">44.7 ms</text>
+<rect x="740" y="762" width="25.06" height="12" rx="3" fill="#a6b6ff"/>
+<text x="962" y="774" font-size="18" fill="#a6b6ff" text-anchor="end" font-weight="600">70.1 ms</text>
+<rect x="740" y="811" width="69.78" height="12" rx="3" fill="#f2f4f8"/>
+<text x="962" y="823" font-size="18" fill="#f2f4f8" text-anchor="end" font-weight="600">195.3 ms</text>
+<rect x="32" y="535" width="936.00" height="1" rx="0" fill="#323a45"/>
 </g>
 </svg>
